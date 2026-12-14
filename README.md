@@ -44,7 +44,11 @@
 
 <ul>
   <!-- <li><a href="#about-the-project">About The Project</a></li> -->
-  <li><a href="#getting-started">Getting Started</a></li>
+  <li><a href="#getting-started">Getting Started</a>
+    <ul>
+      <li><a href="#requirements">Requirements</a></li>
+    </ul>
+  </li>
   <li><a href="#batchfy">Batchfy</a></li>
   <li><a href="#cachefy">Cachefy</a></li>
     <ul>
@@ -75,6 +79,12 @@
 ```sh
 npm install -S node-async-decorators
 ```
+
+### Requirements
+
+- **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8.
+- **TypeScript** is optional: the package ships compiled CommonJS with type declarations.
+- **[redis](https://www.npmjs.com/package/redis)** >= 6, only if you use `RedisCacheStorage` (see [Redis](#redis)). It is not a dependency of this library: install it yourself.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -141,7 +151,7 @@ batchfyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
 ```
 
  <br/>
-  Use batchfy modifying the the default configuration.
+  Use batchfy modifying the default configuration.
 
 ```ts
 import { batchWithDefaultOptions } from "node-async-decorators";
@@ -256,19 +266,19 @@ cachefyObject(myInstance, "myInstanceAsyncMethod", { ttl: 1000, ...options }); /
 ```
 
  <br/>
-  Use cachefy modifying the the default configuration.
+  Use cachefy modifying the default configuration.
 
 ```ts
 import { cacheWithDefaultOptions } from "node-async-decorators";
 
-const { cachefy, cachefyObject } = cacheWithDefaultOptions(
-  { ttl: 1000 },
-  ...defaultOptions
-);
+const { cachefy, cachefyObject } = cacheWithDefaultOptions({
+  ttl: 1000,
+  ...defaultOptions,
+});
 
-const myCachedAsyncFunc = cachefy(myAsyncFunc, { ttl: 1000 }, ...options);
+const myCachedAsyncFunc = cachefy(myAsyncFunc, options); // options are optional here
 
-cachefyObject(myInstance, "myInstanceAsyncMethod", { ttl: 1000 }, ...options); //modifies 'myInstance'.
+cachefyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInstance'.
 ```
 
  <br/>
@@ -350,9 +360,9 @@ const { cachefy, cachefyObject } = cacheWithDefaultOptions({
     }),
 });
 
-const myCachedAsyncFunc = cachefy(myAsyncFunc, { ttl: 1000 }, ...options);
+const myCachedAsyncFunc = cachefy(myAsyncFunc, options); // options are optional here
 
-cachefyObject(myInstance, "myInstanceAsyncMethod", { ttl: 1000 }, ...options); //modifies 'myInstance'.
+cachefyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInstance'.
 
 await redisClient.disconnect();
 ```
@@ -431,28 +441,19 @@ parallelifyObject(myInstance, "myInstanceAsyncMethod", {
 ```
 
  <br/>
-  Use parallelify modifying the the default configuration.
+  Use parallelify modifying the default configuration.
 
 ```ts
 import { parallelWithDefaultOptions } from "node-async-decorators";
 
-const { parallelify, parallelifyObject } = parallelWithDefaultOptions(
-  { concurrency: 1 },
-  ...defaultOptions
-);
+const { parallelify, parallelifyObject } = parallelWithDefaultOptions({
+  concurrency: 1,
+  ...defaultOptions,
+});
 
-const myParallelAsyncFunc = parallelify(
-  myAsyncFunc,
-  { concurrency: 1 },
-  ...options
-);
+const myParallelAsyncFunc = parallelify(myAsyncFunc, options); // options are optional here
 
-parallelifyObject(
-  myInstance,
-  "myInstanceAsyncMethod",
-  { concurrency: 1 },
-  ...options
-); //modifies 'myInstance'.
+parallelifyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInstance'.
 ```
 
  <br/>
@@ -601,14 +602,7 @@ const results = await executeInBatch(tasks, batchSize); // [3,5,7,9,11]
 
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
 
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
-Don't forget to give the project a star! Thanks again!
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up the project, run the tests locally and open a pull request.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -616,7 +610,7 @@ Don't forget to give the project a star! Thanks again!
 
 ## License
 
-Distributed under the MIT License. See `LICENSE.txt` for more information.
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -641,11 +635,11 @@ Distributed under the MIT License. See `LICENSE.txt` for more information.
 [issues-url]: https://github.com/AsierEHU/node-async-decorators/issues -->
 
 [license-shield]: https://img.shields.io/github/license/AsierEHU/node-async-decorators.svg?style=for-the-badge
-[license-url]: https://github.com/AsierEHU/node-async-decorators/blob/master/LICENSE.txt
+[license-url]: https://github.com/AsierEHU/node-async-decorators/blob/master/LICENSE
 [npm-shield]: https://img.shields.io/npm/v/node-async-decorators.svg?style=for-the-badge
 [npm-url]: https://www.npmjs.com/package/node-async-decorators
 [PRs-shield]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge
-[PRs-url]: https://github.com/AsierEHU/node-async-decorators/README.md#contributing
+[PRs-url]: https://github.com/AsierEHU/node-async-decorators/blob/master/CONTRIBUTING.md
 [downloads-shield]: https://img.shields.io/npm/dm/node-async-decorators.svg?style=for-the-badge
 [downloads-url]: https://www.npmjs.com/package/node-async-decorators
 
