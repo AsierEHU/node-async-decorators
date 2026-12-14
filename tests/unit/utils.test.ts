@@ -1,4 +1,5 @@
 import { buildOnce, executeInBatch, executeInParallel } from "../../src/utils";
+import { ReferenceCacheStorage } from "../../src/utils/business/executeOnce";
 import {
   uniqueNumber,
   asyncSum,
@@ -39,6 +40,29 @@ describe("Execute once Test", () => {
       once(() => spyedFunction(5, 8), []),
     ]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Execute once keeps results by reference, so non-serializable values work", async () => {
+    const once = buildOnce();
+    const client = { query: () => "ok" };
+    const result1 = await once(async () => client, ["client"]);
+    const result2 = await once(
+      async () => ({ query: () => "other" }),
+      ["client"]
+    );
+    expect(result1).toBe(client);
+    expect(result2).toBe(client);
+  });
+
+  test("Execute once storage deletes stored results", async () => {
+    const storage = new ReferenceCacheStorage();
+    await storage.set("key", 1);
+    expect(await storage.get("key")).toEqual({ value: 1, found: true });
+    await storage.delete("key");
+    expect(await storage.get("key")).toEqual({
+      value: undefined,
+      found: false,
+    });
   });
 
   test("Original function is called as many times as different contexts", async () => {

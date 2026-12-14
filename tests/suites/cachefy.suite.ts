@@ -6,6 +6,7 @@ import {
   asyncUniqueNumber,
   sampleObject,
   wait,
+  flushPromises,
 } from "../utils";
 
 /**
@@ -129,5 +130,82 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
       sampleObject.asyncSum(rn1),
     ]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Rich values survive the cache round trip (same result on miss and hit)", async () => {
+    type Rich = {
+      date: Date;
+      map: Map<string, { nested: number[] }>;
+      set: Set<number>;
+      big: bigint;
+      missing: undefined;
+      nan: number;
+      regexp: RegExp;
+      buffer: Buffer;
+      self?: Rich;
+    };
+    const build = (): Rich => {
+      const rich: Rich = {
+        date: new Date(0),
+        map: new Map([["a", { nested: [1, 2] }]]),
+        set: new Set([rn1]),
+        big: BigInt("100000000000000000000"),
+        missing: undefined,
+        nan: NaN,
+        regexp: /a+/g,
+        buffer: Buffer.from("hello"),
+      };
+      rich.self = rich;
+      return rich;
+    };
+    const spyedFunction = jest.fn(async (n: number) => {
+      void n;
+      return build();
+    });
+    const func = cachefy(spyedFunction);
+    const miss = await func(rn1);
+    await flushPromises();
+    const hit = await func(rn1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    expect(hit).toEqual(build());
+    // Not `toBeInstanceOf`: Jest runs tests in a separate realm, so values
+    // created by node:v8 use the outer realm's constructors.
+    expect(Object.prototype.toString.call(hit.date)).toBe("[object Date]");
+    expect(hit.date.getTime()).toBe(0);
+    expect(hit.map.get("a")).toEqual({ nested: [1, 2] });
+    expect(hit.self).toBe(hit);
+    expect("missing" in hit).toBe(true);
+    expect(miss).toEqual(hit);
+  });
+
+  test("Cache hits return a copy, so mutating a result does not change the cache", async () => {
+    const func = cachefy(async (n: number) => ({ list: [n] }));
+    await func(rn2);
+    await flushPromises();
+    const hit1 = await func(rn2);
+    hit1.list.push(-1);
+    const hit2 = await func(rn2);
+    expect(hit2).toEqual({ list: [rn2] });
+    expect(hit2).not.toBe(hit1);
+  });
+
+  test("Results that cannot be serialized are returned but not cached, and onError is called", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(async (n: number) => ({
+      n,
+      fn: () => n,
+    }));
+    // Runtime path: the type check is bypassed on purpose.
+    const func = cachefy(spyedFunction as (n: number) => Promise<unknown>, {
+      onError,
+    });
+    type Result = { fn: () => number };
+    const result1 = (await func(rn3)) as Result;
+    await flushPromises();
+    const result2 = (await func(rn3)) as Result;
+    expect(result1.fn()).toBe(rn3);
+    expect(result2.fn()).toBe(rn3);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalled();
   });
 };

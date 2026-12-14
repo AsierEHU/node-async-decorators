@@ -20,6 +20,12 @@ class FailingSetCacheStorage extends LocalCacheStorage {
   }
 }
 
+class FailingGetCacheStorage extends LocalCacheStorage {
+  async get(): Promise<{ value: undefined; found: boolean }> {
+    throw storageError;
+  }
+}
+
 // Short TTL so LocalCacheStorage expiration timers finish before the test file ends.
 const CACHE_TTL = 300;
 
@@ -88,5 +94,18 @@ describe("cachefy factory", () => {
     const [long2, short2] = await Promise.all([longTtl(), shortTtl()]);
     expect(long2).toBe(long1);
     expect(short2).not.toBe(short1);
+  });
+
+  test("Storage read errors are reported with onError and count as a cache miss", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      ttl: CACHE_TTL,
+      storage: () => new FailingGetCacheStorage(),
+      onError,
+    });
+    await expect(func(1, 2)).resolves.toBe(3);
+    expect(onError).toHaveBeenCalledWith(storageError);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 });

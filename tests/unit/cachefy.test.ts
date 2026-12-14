@@ -25,4 +25,14 @@ describe("Local cache storage", () => {
     await wait(2000);
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
+
+  test("Storage keeps results without expiration when TTL is 0", async () => {
+    const cacheStorage = new LocalCacheStorage();
+    await cacheStorage.set("key", { value: rn1 }, 0);
+    await wait(50);
+    expect(await cacheStorage.get("key")).toEqual({
+      value: { value: rn1 },
+      found: true,
+    });
+  });
 });

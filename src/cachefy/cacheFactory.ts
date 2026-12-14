@@ -3,6 +3,7 @@ import { cachefy as baseCachefy } from "./business/cachefy";
 import {
   CacheInput,
   CacheFunc,
+  CacheableFunc,
   CacheConfiguration,
   CacheStorage,
 } from "./business/interfaces";
@@ -29,9 +30,9 @@ const defaultCacheConfiguration: CacheConfiguration = {
 };
 
 export function cachefy<T extends CacheFunc>(
-  asyncFunc: T,
+  asyncFunc: T & CacheableFunc<T>,
   options: CacheOptionsRequired
-) {
+): T {
   const conf = configBuilder(options, defaultCacheConfiguration);
   return baseCachefy(asyncFunc, conf);
 }
@@ -41,15 +42,19 @@ export function cachefyObject<T extends object>(
   methodName: keyof T,
   options: CacheOptionsRequired
 ) {
+  const conf = configBuilder(options, defaultCacheConfiguration);
   return proxifyObject(target, methodName, (asyncFunc) => {
-    return cachefy(asyncFunc, options);
+    return baseCachefy(asyncFunc, conf);
   });
 }
 
 export function cacheWithDefaultOptions(options: CacheOptionsRequired) {
   const defaultOptions = configBuilder(options, defaultCacheConfiguration);
 
-  function cachefy<T extends CacheFunc>(asyncFunc: T, options?: CacheOptions) {
+  function cachefy<T extends CacheFunc>(
+    asyncFunc: T & CacheableFunc<T>,
+    options?: CacheOptions
+  ): T {
     const conf = configBuilder(options, defaultOptions);
     return baseCachefy(asyncFunc, conf);
   }
@@ -59,8 +64,9 @@ export function cacheWithDefaultOptions(options: CacheOptionsRequired) {
     methodName: keyof T,
     options?: CacheOptions
   ) {
+    const conf = configBuilder(options, defaultOptions);
     return proxifyObject(target, methodName, (asyncFunc) => {
-      return cachefy(asyncFunc, options);
+      return baseCachefy(asyncFunc, conf);
     });
   }
 

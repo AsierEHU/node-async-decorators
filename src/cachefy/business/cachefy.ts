@@ -11,8 +11,13 @@ export function cachefy<T extends CacheFunc>(
     const context = conf.context(params);
     const key = conf.contextKey(context);
 
-    const { value, found } = await cacheStorage.get(key);
-    if (found) return value;
+    try {
+      const { value, found } = await cacheStorage.get(key);
+      if (found) return value;
+    } catch (error) {
+      // Unreadable entries (e.g. stored by an older version) count as a miss.
+      conf.onError(error);
+    }
 
     const promise = asyncFunc(...params);
     promise

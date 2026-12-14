@@ -315,11 +315,26 @@ const defaultOptions: CacheOptions = {
 
 <br/>
 
+### Cacheable values
+
+Every built-in storage (`LocalCacheStorage` and `RedisCacheStorage`) serializes results with the same format ([`node:v8` serialize](https://nodejs.org/api/v8.html#serialization-api), the structured clone algorithm), so both cache exactly the same values:
+
+- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, arrays, nested structures and circular references.
+- ✅ `Date`, `RegExp`, `Map`, `Set`, `Error`, typed arrays and `Buffer`.
+- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time. If one reaches the cache at runtime, the result is returned but not cached, and `onError` is called.
+- ⚠️ Class instances are cached as plain objects (their prototype and methods are lost).
+
+Each cache hit returns a fresh copy, so mutating a result does not modify the cached value. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.
+The `Cacheable<T>` type describes the shape a value keeps after a cache round trip.
+
+<br/>
+
 ### Redis
 
 Redis adapter tested with https://www.npmjs.com/package/redis version 6.
 `redis` is not a dependency of this library: install it yourself. `RedisCacheStorage` accepts any client matching the exported `RedisCacheClient` interface (`get`, `set` with `PX` option and `del`), such as the ones returned by `createClient()` or `createCluster()`.
 Will use a redis DB to store the cached results.
+Values are stored as base64 strings using the format described in [Cacheable values](#cacheable-values). The format depends on the Node.js (V8) version: avoid sharing a cache space between processes running different Node.js versions.
 As redis is a shared DB, by default the `RedisCacheStorage` object will create a unique space identifier to isolate the decorated function/object. You can use your custom space id to share cache stored results between multiple functions/instances.
 
 <br/>
@@ -509,6 +524,7 @@ Some utils derived from this library main functionalities.
 
 Will execute the async function once under the same context.
 Context is composed by an array.
+Results are kept in memory by reference (not serialized), so any value can be returned, such as clients or class instances.
 Target sum function parameters do not count for the context.
 
 ```ts
