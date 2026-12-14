@@ -3,5 +3,5 @@ module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
   collectCoverage: true,
-  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/integration/"],
+  testMatch: ["<rootDir>/tests/unit/**/*.test.ts"],
 };

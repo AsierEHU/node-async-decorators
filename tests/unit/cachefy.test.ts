@@ -1,7 +1,7 @@
-import { cachefy } from "../src/cachefy";
-import { LocalCacheStorage } from "../src/cachefy/dataAccess/localCacheStorage";
-import { runCacheTestsSuite } from "./suites/cacheTestsSuite";
-import { uniqueNumber, mockFunction, wait } from "./utils";
+import { cachefy } from "../../src/cachefy";
+import { LocalCacheStorage } from "../../src/cachefy/dataAccess/localCacheStorage";
+import { runCacheTestsSuite } from "../suites/cachefy.suite";
+import { uniqueNumber, mockFunction, wait } from "../utils";
 
 describe("Cache Test (Local storage)", () => {
   runCacheTestsSuite(() => new LocalCacheStorage());

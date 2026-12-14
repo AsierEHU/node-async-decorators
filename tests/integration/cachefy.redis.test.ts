@@ -1,5 +1,5 @@
 import { RedisCacheStorage } from "../../src/cachefy";
-import { runCacheTestsSuite } from "../suites/cacheTestsSuite";
+import { runCacheTestsSuite } from "../suites/cachefy.suite";
 import { createRedisClient } from "../utils";
 
 // Requires a running Redis instance (see .env.example).

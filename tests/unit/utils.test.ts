@@ -1,10 +1,10 @@
-import { buildOnce, executeInBatch, executeInParallel } from "../src/utils";
+import { buildOnce, executeInBatch, executeInParallel } from "../../src/utils";
 import {
   uniqueNumber,
   mockFunction,
   mockErrorFunction,
   ParallelCounter,
-} from "./utils";
+} from "../utils";
 
 describe("Execute once Test", () => {
   const rn1 = uniqueNumber();

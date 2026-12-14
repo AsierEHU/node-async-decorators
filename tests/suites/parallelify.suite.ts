@@ -1,5 +1,5 @@
-import { parallelWithDefaultOptions } from "../src/parallelify";
-import { LocalTaskQueueRunnerStorage } from "../src/parallelify/dataAccess/localTaskQueueRunnerStorage";
+import { parallelWithDefaultOptions } from "../../src/parallelify";
+import { TaskQueueRunnerStorage } from "../../src/parallelify/business/interfaces";
 import {
   uniqueNumber,
   mockFunction,
@@ -7,11 +7,17 @@ import {
   mockNoParamsUniqueFunction,
   mockObject,
   ParallelCounter,
-} from "./utils";
+} from "../utils";
 
-describe("Parallel Test (Default config)", () => {
+/**
+ * Storage-agnostic parallel test suite. Every storage implementation must pass it.
+ */
+export const runParallelTestsSuite = (
+  storageFactory: () => TaskQueueRunnerStorage
+) => {
   const { parallelify, parallelifyObject } = parallelWithDefaultOptions({
     concurrency: 1,
+    storage: storageFactory,
   });
   const rn1 = uniqueNumber();
   const rn2 = uniqueNumber();
@@ -124,7 +130,7 @@ describe("Parallel Test (Default config)", () => {
   });
 
   test("Storage remove all it's taskRunners when the queue has been finalished", async () => {
-    const parallelStorage = new LocalTaskQueueRunnerStorage();
+    const parallelStorage = storageFactory();
     const spyedFunc = jest.spyOn(parallelStorage, "delete");
     const func = parallelify(mockFunction, {
       storage: () => {
@@ -155,4 +161,4 @@ describe("Parallel Test (Default config)", () => {
     ]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
-});
+};
