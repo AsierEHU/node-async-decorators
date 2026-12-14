@@ -221,4 +221,29 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(onError).toHaveBeenCalledWith(storageError);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
+
+  test("Custom context is used to cache calls", async () => {
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      context: (params) => [params[0]],
+    });
+    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
+    await flushPromises();
+    expect(await func(rn1, rn3)).toBe(rn1 + rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("cacheWithDefaultOptions applies its ttl and lets each call override it", async () => {
+    const { cachefy } = cacheWithDefaultOptions({
+      ttl: 300,
+      storage: storageFactory,
+    });
+    const longTtl = cachefy(asyncUniqueNumber);
+    const shortTtl = cachefy(asyncUniqueNumber, { ttl: 50 });
+    const [long1, short1] = await Promise.all([longTtl(), shortTtl()]);
+    await wait(100);
+    const [long2, short2] = await Promise.all([longTtl(), shortTtl()]);
+    expect(long2).toBe(long1);
+    expect(short2).not.toBe(short1);
+  });
 };
