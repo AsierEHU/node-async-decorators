@@ -1,10 +1,10 @@
 import { cacheWithDefaultOptions, CacheStorage } from "../../src/cachefy";
 import {
   uniqueNumber,
-  mockFunction,
-  mockErrorFunction,
-  mockNoParamsUniqueFunction,
-  mockObject,
+  asyncSum,
+  asyncRejected,
+  asyncUniqueNumber,
+  sampleObject,
   wait,
 } from "../utils";
 
@@ -22,17 +22,17 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   const rn3 = uniqueNumber();
 
   test("Cached function returns expected right results", async () => {
-    const resultReal = await mockFunction(rn1, rn2);
-    const func = cachefy(mockFunction);
+    const resultReal = await asyncSum(rn1, rn2);
+    const func = cachefy(asyncSum);
     const resultCached = await func(rn1, rn2);
     expect(resultCached).toEqual(resultReal);
   });
 
   test("Cached function returns expected exception results", async () => {
     expect.assertions(1);
-    const cachefiedFunc = cachefy(mockErrorFunction);
+    const cachefiedFunc = cachefy(asyncRejected);
     try {
-      await mockErrorFunction(rn1, rn2);
+      await asyncRejected(rn1, rn2);
     } catch (e: unknown) {
       if (e instanceof Error)
         await expect(cachefiedFunc(rn1, rn2)).rejects.toThrow(e);
@@ -40,14 +40,14 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Original function is only called once (for the same context) until the promise has been resolved", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Cached function returns the same result after the batching process finished in every call (for the same context)", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     const promise1 = func(rn1, rn2);
     const promise2 = func(rn1, rn2);
@@ -57,7 +57,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Cached function returns different result after the batching process finished in every call (for different context)", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     const promise1 = func(rn1, rn2);
     const promise2 = func(rn1, rn3);
@@ -65,7 +65,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Original function is only called once (for the same context) until the TTL has expired", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     //Batch finished but not TTL
@@ -74,7 +74,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Original function (for the same context) is called more times if promise and TTL has expired", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     //Batch finished but not TTL
@@ -85,14 +85,14 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Original function (for different context) is called more times before promise and TTL has been resolved", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Without params' functions use the same context by default", async () => {
-    const spyedFunction = jest.fn(mockNoParamsUniqueFunction);
+    const spyedFunction = jest.fn(asyncUniqueNumber);
     const func = cachefy(spyedFunction);
     const promise1 = func();
     const promise2 = func();
@@ -104,7 +104,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   test("Storage is only called twice (for the same context) until the TTL has expired", async () => {
     const cacheStorage = storageFactory();
     const spyedFunc = jest.spyOn(cacheStorage, "get");
-    const func = cachefy(mockFunction, {
+    const func = cachefy(asyncSum, {
       storage: () => {
         return cacheStorage;
       },
@@ -115,18 +115,18 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Proxy object with cache works -> Original function is only called once (for the same context) until the TTL has expired", async () => {
-    const spyedFunction = jest.spyOn(mockObject, "mockFunction");
-    cachefyObject(mockObject, "mockFunction");
+    const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
+    cachefyObject(sampleObject, "asyncSum");
     await Promise.all([
-      mockObject.mockFunction(rn1),
-      mockObject.mockFunction(rn1),
-      mockObject.mockFunction(rn1),
+      sampleObject.asyncSum(rn1),
+      sampleObject.asyncSum(rn1),
+      sampleObject.asyncSum(rn1),
     ]);
     //Batch finished but not TTL
     await Promise.all([
-      mockObject.mockFunction(rn1),
-      mockObject.mockFunction(rn1),
-      mockObject.mockFunction(rn1),
+      sampleObject.asyncSum(rn1),
+      sampleObject.asyncSum(rn1),
+      sampleObject.asyncSum(rn1),
     ]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });

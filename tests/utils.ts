@@ -60,42 +60,39 @@ export class ParallelCounter {
 }
 
 /**
- * Mocks
+ * Sample async functions (simple real implementations used as decorator targets)
  */
 
-export function mockFunction(
-  number1: number,
-  number2: number
-): Promise<number> {
+export function asyncSum(number1: number, number2: number): Promise<number> {
   return new Promise((resolve) => {
     resolve(number1 + number2);
   });
 }
 
-export function mockNoParamsUniqueFunction(): Promise<number> {
+export function asyncUniqueNumber(): Promise<number> {
   return new Promise((resolve) => {
     resolve(uniqueNumber());
   });
 }
 
-export function mockErrorFunction(
+export function asyncRejected(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   number1: number,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   number2: number
 ): Promise<number> {
   return new Promise((resolve, reject) => {
-    reject(new Error("mock error"));
+    reject(new Error("expected error"));
   });
 }
 
-class MockObject {
+class SampleObject {
   private number = 3;
-  async mockFunction(number: number) {
+  async asyncSum(number: number) {
     return number + this.number;
   }
 }
-export const mockObject = new MockObject();
+export const sampleObject = new SampleObject();
 
 /**
  * Factories

@@ -2,10 +2,10 @@ import { parallelWithDefaultOptions } from "../../src/parallelify";
 import { TaskQueueRunnerStorage } from "../../src/parallelify/business/interfaces";
 import {
   uniqueNumber,
-  mockFunction,
-  mockErrorFunction,
-  mockNoParamsUniqueFunction,
-  mockObject,
+  asyncSum,
+  asyncRejected,
+  asyncUniqueNumber,
+  sampleObject,
   ParallelCounter,
 } from "../utils";
 
@@ -24,17 +24,17 @@ export const runParallelTestsSuite = (
   const rn3 = uniqueNumber();
 
   test("Parallelifyed function returns expected right results", async () => {
-    const resultReal = await mockFunction(rn1, rn2);
-    const func = parallelify(mockFunction);
+    const resultReal = await asyncSum(rn1, rn2);
+    const func = parallelify(asyncSum);
     const resultBatched = await func(rn1, rn2);
     expect(resultBatched).toEqual(resultReal);
   });
 
   test("Parallelifyed function returns expected exception results", async () => {
     expect.assertions(1);
-    const parallelifyedFunc = parallelify(mockErrorFunction);
+    const parallelifyedFunc = parallelify(asyncRejected);
     try {
-      await mockErrorFunction(rn1, rn2);
+      await asyncRejected(rn1, rn2);
     } catch (e: unknown) {
       if (e instanceof Error)
         await expect(parallelifyedFunc(rn1, rn2)).rejects.toThrow(e);
@@ -42,14 +42,14 @@ export const runParallelTestsSuite = (
   });
 
   test("Original function has been called as many times as the elements in the queue when the queue is finished", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = parallelify(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     expect(spyedFunction).toHaveBeenCalledTimes(3);
   });
 
   test("Parallelified function returns the same result after the queue process finished in every call (for the same context)", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = parallelify(spyedFunction);
     const promise1 = func(rn1, rn2);
     const promise2 = func(rn1, rn2);
@@ -59,7 +59,7 @@ export const runParallelTestsSuite = (
   });
 
   test("Parallelified function returns different result after the queue process finished in every call (for different context)", async () => {
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     const func = parallelify(spyedFunction);
     const promise1 = func(rn1, rn2);
     const promise2 = func(rn1, rn3);
@@ -68,26 +68,24 @@ export const runParallelTestsSuite = (
 
   test("Without params' functions use the same context by default", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(
-      mockNoParamsUniqueFunction
-    );
-    const func = parallelify(mockFunctionWrap);
+    const wrappedFunction = parallelCounter.wrapFunction(asyncUniqueNumber);
+    const func = parallelify(wrappedFunction);
     await Promise.all([func(), func(), func(), func()]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
   test("Original function is being called one by one (concurrency 1, same context)", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
-    const func = parallelify(mockFunctionWrap, { contextKey: () => "test" });
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
+    const func = parallelify(wrappedFunction, { contextKey: () => "test" });
     await Promise.all([func(0, 0), func(1, 1), func(2, 2), func(3, 3)]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
   test("Original function is being called two by two (concurrency 2, same context)", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
-    const func = parallelify(mockFunctionWrap, {
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
+    const func = parallelify(wrappedFunction, {
       contextKey: () => "test",
       concurrency: 2,
     });
@@ -100,8 +98,8 @@ export const runParallelTestsSuite = (
 
   test("Original function is being called one by one for each context (concurrency 1, 2 contexts)", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
-    const func = parallelify(mockFunctionWrap, {
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
+    const func = parallelify(wrappedFunction, {
       context: (params) => params[0],
     });
     await Promise.all([
@@ -119,8 +117,8 @@ export const runParallelTestsSuite = (
 
   test("All the functions work in parallel in the same context if concurrency >= the number of functions", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
-    const func = parallelify(mockFunctionWrap, {
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
+    const func = parallelify(wrappedFunction, {
       contextKey: () => "test",
       concurrency: 3,
     });
@@ -132,7 +130,7 @@ export const runParallelTestsSuite = (
   test("Storage remove all it's taskRunners when the queue has been finalished", async () => {
     const parallelStorage = storageFactory();
     const spyedFunc = jest.spyOn(parallelStorage, "delete");
-    const func = parallelify(mockFunction, {
+    const func = parallelify(asyncSum, {
       storage: () => {
         return parallelStorage;
       },
@@ -152,12 +150,12 @@ export const runParallelTestsSuite = (
 
   test("Proxy object with parallelify works -> Original function is being called one by one (concurrency 1, same context)", async () => {
     const parallelCounter = new ParallelCounter();
-    parallelCounter.wrapObject(mockObject, "mockFunction");
-    parallelifyObject(mockObject, "mockFunction", { contextKey: () => "test" });
+    parallelCounter.wrapObject(sampleObject, "asyncSum");
+    parallelifyObject(sampleObject, "asyncSum", { contextKey: () => "test" });
     await Promise.all([
-      mockObject.mockFunction(rn1),
-      mockObject.mockFunction(rn2),
-      mockObject.mockFunction(rn1),
+      sampleObject.asyncSum(rn1),
+      sampleObject.asyncSum(rn2),
+      sampleObject.asyncSum(rn1),
     ]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
