@@ -38,7 +38,7 @@ describe("Execute once Test", () => {
       once(() => spyedFunction(4, 7), []),
       once(() => spyedFunction(5, 8), []),
     ]);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Original function is called as many times as different contexts", async () => {
@@ -50,7 +50,7 @@ describe("Execute once Test", () => {
       once(() => spyedFunction(5, 8), [5, "hello"]),
       once(() => spyedFunction(7, 0), []),
     ]);
-    expect(spyedFunction).toBeCalledTimes(4);
+    expect(spyedFunction).toHaveBeenCalledTimes(4);
   });
 });
 

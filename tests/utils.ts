@@ -1,5 +1,5 @@
 import * as dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 import { createClient } from "redis";
 import { GenericAsyncFunction, proxifyObject } from "../src/common";
