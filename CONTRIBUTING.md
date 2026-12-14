@@ -1,0 +1,77 @@
+# Contributing to Node-Async-Decorators
+
+Thanks for your interest in contributing! This guide explains how to set up the project, run the tests locally and open a pull request.
+
+If you have a suggestion, you can also simply [open an issue](https://github.com/AsierEHU/node-async-decorators/issues) with the tag "enhancement".
+
+## Requirements
+
+- **Node.js**: the version in [`.nvmrc`](.nvmrc) (currently 26). The library itself supports Node.js >= 22 (see `engines` in `package.json`).
+- **npm** >= 10.
+- **Redis** (optional): only needed to run the integration tests.
+
+## Setup
+
+```sh
+git clone https://github.com/AsierEHU/node-async-decorators.git
+cd node-async-decorators
+nvm use      # picks the version from .nvmrc
+npm ci
+```
+
+## Scripts
+
+| Script                     | What it does                                                    |
+| -------------------------- | --------------------------------------------------------------- |
+| `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).            |
+| `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.              |
+| `npm run format`           | Formats the code with Prettier.                                 |
+| `npm run test:unit`        | Runs the unit tests with coverage. No external services needed. |
+| `npm run test:integration` | Runs the integration tests. Needs a running Redis.              |
+| `npm test`                 | Runs unit and integration tests.                                |
+
+## Testing
+
+### Unit tests
+
+```sh
+npm run test:unit
+```
+
+Unit tests collect coverage from `src/` and **fail if coverage drops below 100%** (see `coverageThreshold` in `jest.unit.config.js`). Every logic change must come with tests. The coverage report is written to `coverage/`.
+
+`RedisCacheStorage` is excluded from unit coverage: it is covered by the integration tests.
+
+### Integration tests (Redis)
+
+1. Start a Redis instance, for example with Docker:
+
+   ```sh
+   docker run --rm -p 6379:6379 redis
+   ```
+
+2. If your Redis is not on `127.0.0.1:6379` without password, copy `.env.example` to `.env` and fill in `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD`.
+
+3. Run the suite:
+
+   ```sh
+   npm run test:integration
+   ```
+
+### Test layout
+
+- `tests/unit/`: unit tests, one file per module or factory.
+- `tests/suites/<module>.suite.ts`: storage-agnostic suites (`batchfy`, `cachefy`, `parallelify`) that receive a storage factory. Any new storage implementation should pass them.
+- `tests/integration/`: tests that need external services (Redis).
+- `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `sampleObject`, `wait`...).
+
+Tip: `LocalCacheStorage` uses timers for the TTL, so prefer short TTLs in tests to avoid keeping Jest alive.
+
+## Pull requests
+
+1. Fork the project.
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
+3. Make sure `npm run lint`, `npm run test:unit` and `npm run build` pass (and `npm run test:integration` if you touched the cache storages).
+4. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+5. Push to the branch (`git push origin feature/AmazingFeature`).
+6. Open a pull request. Point out any change that breaks the public API.
