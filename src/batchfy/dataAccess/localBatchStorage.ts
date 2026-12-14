@@ -9,8 +9,7 @@ export class LocalBatchStorage implements BatchStorage {
   }
 
   get(key: Key) {
-    if (!(key in this.storage))
-      return { value: Promise.resolve(undefined), found: false };
+    if (!(key in this.storage)) return { value: undefined, found: false };
     return { value: this.storage[key], found: true };
   }
 

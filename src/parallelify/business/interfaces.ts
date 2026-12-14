@@ -1,9 +1,8 @@
-import { Context, GenericAsyncFunction, Key } from "../../common";
+import { AsyncFunction, Context, ContextParams, Key } from "../../common";
 import { TaskQueueRunner } from "./taskQueueRunner";
 
-export type ParallelInput = any;
-export type ParallelOutput = any;
-export type ParallelFunc = GenericAsyncFunction<ParallelInput, ParallelOutput>;
+export type ParallelOutput = unknown;
+export type ParallelFunc = AsyncFunction;
 export interface TaskQueueRunnerStorage {
   getOrCreate(
     key: Key,
@@ -16,7 +15,7 @@ export interface TaskQueueRunnerStorage {
 export interface ParallelConfiguration {
   storage(): TaskQueueRunnerStorage;
   onError(error: unknown): void;
-  context(params: ParallelInput[]): Context;
+  context(params: ContextParams): Context;
   contextKey(context: Context): Key;
   concurrency: number;
 }

@@ -1,5 +1,5 @@
 import { hasher } from "node-object-hash";
-import { Context, Key, GenericAsyncFunction } from "./interfaces";
+import { Context, Key, AsyncFunction, AsyncMethodKeys } from "./interfaces";
 
 const hashSortCoerce = hasher({ coerce: false, sort: false });
 
@@ -21,12 +21,12 @@ export function configBuilder<T>(
 
 export function proxifyObject<T extends object>(
   target: T,
-  methodName: keyof T,
-  proxy: <F extends GenericAsyncFunction>(targetMethod: F) => F
+  methodName: AsyncMethodKeys<T>,
+  proxy: <F extends AsyncFunction>(targetMethod: F) => F
 ): void {
   const asyncFunc = target[methodName];
   if (typeof asyncFunc !== "function")
     throw new Error(`Function ${String(methodName)} not found in object`);
   const proxyfiedFunction = proxy(asyncFunc.bind(target));
-  target[methodName] = proxyfiedFunction as T[keyof T];
+  target[methodName] = proxyfiedFunction as T[AsyncMethodKeys<T>];
 }

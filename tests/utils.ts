@@ -2,7 +2,7 @@ import * as dotenv from "dotenv";
 dotenv.config({ quiet: true });
 
 import { createClient } from "redis";
-import { GenericAsyncFunction, proxifyObject } from "../src/common";
+import { AsyncFunction, AsyncMethodKeys, proxifyObject } from "../src/common";
 
 /**
  * Utils
@@ -37,7 +37,7 @@ export class ParallelCounter {
     this.activeFunctionsHistorical = [];
   }
 
-  public wrapFunction<F extends GenericAsyncFunction>(asyncFunc: F) {
+  public wrapFunction<F extends AsyncFunction>(asyncFunc: F) {
     const wrap = ((...params) => {
       const originalPromise = asyncFunc(...params);
       this.activeFunctions++;
@@ -51,7 +51,10 @@ export class ParallelCounter {
     return wrap as F;
   }
 
-  public wrapObject<T extends object>(target: T, methodName: keyof T) {
+  public wrapObject<T extends object>(
+    target: T,
+    methodName: AsyncMethodKeys<T>
+  ) {
     return proxifyObject(target, methodName, (asyncFunc) => {
       return this.wrapFunction(asyncFunc);
     });

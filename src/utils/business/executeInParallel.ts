@@ -1,14 +1,11 @@
-import { GenericAsyncFunction } from "../../common";
 import { parallelify } from "../../parallelify";
 
-function parallelFunctionAdapter(
-  asyncFunction: GenericAsyncFunction<void, unknown>
-) {
+function parallelFunctionAdapter(asyncFunction: () => Promise<unknown>) {
   return asyncFunction();
 }
 
 export function executeInParallel(
-  asyncFunctions: GenericAsyncFunction<void, unknown>[],
+  asyncFunctions: (() => Promise<unknown>)[],
   concurrency: number
 ) {
   const parallelFunction = parallelify(parallelFunctionAdapter, {

@@ -51,7 +51,9 @@ describe("proxifyObject", () => {
   test("Replaces the method with the proxied one", async () => {
     const counter = new Counter();
     proxifyObject(counter, "add", (method) => {
-      return (async (n: number) => (await method(n)) * 2) as typeof method;
+      const add = method as unknown as Counter["add"];
+      return (async (n: number) =>
+        (await add(n)) * 2) as unknown as typeof method;
     });
     expect(await counter.add(1)).toBe(22);
   });
@@ -75,14 +77,15 @@ describe("proxifyObject", () => {
   test("Throws if the property is not a function", () => {
     const counter = new Counter();
     expect(() =>
-      proxifyObject(counter, "notAFunction", (method) => method)
+      // Runtime check: the key type is bypassed on purpose.
+      proxifyObject(counter, "notAFunction" as never, (method) => method)
     ).toThrow("Function notAFunction not found in object");
   });
 
   test("Throws if the property does not exist", () => {
     const counter = new Counter();
     expect(() =>
-      proxifyObject(counter, "missing" as keyof Counter, (method) => method)
+      proxifyObject(counter, "missing" as never, (method) => method)
     ).toThrow("Function missing not found in object");
   });
 });

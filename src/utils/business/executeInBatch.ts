@@ -1,7 +1,5 @@
-import { GenericAsyncFunction } from "../../common";
-
 export async function executeInBatch(
-  asyncFunctions: GenericAsyncFunction<void, unknown>[],
+  asyncFunctions: (() => Promise<unknown>)[],
   batchSize: number
 ) {
   if (batchSize <= 0) throw new Error("batchSize must be a positive integer");

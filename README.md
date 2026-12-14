@@ -130,6 +130,7 @@ batchSum(3, 5).then((result) => {
 ### Usage
 
 Use batchfy directly with the default configuration.
+`batchfyObject` only accepts the name of an async method of the object (TypeScript rejects other keys).
 
 ```ts
 import { batchfy, batchfyObject } from "node-async-decorators";
@@ -431,6 +432,7 @@ parallelSum(3, 5).then((result) => {
 ### Usage
 
 Use parallelify directly with the default configuration.
+`parallelifyObject` only accepts the name of an async method of the object (TypeScript rejects other keys).
 
 ```ts
 import { parallelify, parallelifyObject } from "node-async-decorators";

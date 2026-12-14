@@ -1,9 +1,16 @@
-import { Context, Key, hash, configBuilder, proxifyObject } from "../common";
+import {
+  AsyncMethodKeys,
+  Context,
+  ContextParams,
+  Key,
+  hash,
+  configBuilder,
+  proxifyObject,
+} from "../common";
 import { parallelify as baseParallelify } from "./business/parallelify";
 import {
   ParallelConfiguration,
   ParallelFunc,
-  ParallelInput,
   TaskQueueRunnerStorage,
 } from "./business/interfaces";
 import { LocalTaskQueueRunnerStorage } from "./dataAccess/localTaskQueueRunnerStorage";
@@ -20,7 +27,7 @@ const defaultParallelConfiguration: ParallelConfiguration = {
   onError: (error: unknown) => {
     console.error(error);
   },
-  context: (params: ParallelInput[]): Context => {
+  context: (params: ContextParams): Context => {
     return params;
   },
   contextKey: (context: Context): Key => {
@@ -38,7 +45,7 @@ export function parallelify<T extends ParallelFunc>(
 
 export function parallelifyObject<T extends object>(
   target: T,
-  methodName: keyof T,
+  methodName: AsyncMethodKeys<T>,
   options: ParallelOptionsRequired
 ) {
   return proxifyObject(target, methodName, (asyncFunc) => {
@@ -59,7 +66,7 @@ export function parallelWithDefaultOptions(options: ParallelOptionsRequired) {
 
   function parallelifyObject<T extends object>(
     target: T,
-    methodName: keyof T,
+    methodName: AsyncMethodKeys<T>,
     options?: ParallelOptions
   ) {
     return proxifyObject(target, methodName, (asyncFunc) => {

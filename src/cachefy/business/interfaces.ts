@@ -1,11 +1,8 @@
-import { Context, Key } from "../../common";
+import { AsyncFunction, Context, ContextParams, Key } from "../../common";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type CacheInput = any;
 export type CacheOutput = unknown;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type CacheFunc = (...params: any[]) => Promise<unknown>;
+export type CacheFunc = AsyncFunction;
 
 type CacheablePrimitive =
   | string
@@ -85,7 +82,7 @@ export interface CacheStorage {
 export interface CacheConfiguration {
   storage(): CacheStorage;
   onError(error: unknown): void;
-  context(params: CacheInput[]): Context;
+  context(params: ContextParams): Context;
   contextKey(context: Context): Key;
   /** Milliseconds until a cached result expires; 0 means it never expires. */
   ttl: number;
