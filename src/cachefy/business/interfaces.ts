@@ -14,7 +14,8 @@ type CacheableLeaf =
   CacheablePrimitive | Date | RegExp | Error | ArrayBuffer | ArrayBufferView;
 
 /**
- * Shape a value keeps after a cache round trip (V8 structured clone).
+ * Values every built-in storage can cache: the types supported by the V8
+ * structured clone format used by `RedisCacheStorage`.
  * Functions, symbols and objects with methods map to `never`.
  * Class instances are accepted structurally but come back as plain objects.
  */

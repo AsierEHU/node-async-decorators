@@ -317,15 +317,16 @@ const defaultOptions: CacheOptions = {
 
 ### Cacheable values
 
-Every built-in storage (`LocalCacheStorage` and `RedisCacheStorage`) serializes results with the same format ([`node:v8` serialize](https://nodejs.org/api/v8.html#serialization-api), the structured clone algorithm), so both cache exactly the same values:
+`cachefy` and `cachefyObject` only accept functions whose result can be cached by every built-in storage, so switching between `LocalCacheStorage` and `RedisCacheStorage` never changes what compiles. The accepted types are the ones supported by the [`node:v8` serialization](https://nodejs.org/api/v8.html#serialization-api) (structured clone) used by `RedisCacheStorage`:
 
-- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, arrays, nested structures and circular references.
+- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, interfaces, arrays, nested structures and circular references.
 - ✅ `Date`, `RegExp`, `Map`, `Set`, `Error`, typed arrays and `Buffer`.
-- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time (`cachefyObject` only accepts the names of async methods whose result is cacheable). If one reaches the cache at runtime, the result is returned but not cached, and `onError` is called.
-- ⚠️ Class instances are cached as plain objects (their prototype and methods are lost).
+- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time (`cachefyObject` only accepts the names of async methods whose result is cacheable).
+- ⚠️ Class instances are accepted, but `RedisCacheStorage` returns them as plain objects (their prototype and methods are lost).
 
-Each cache hit returns a fresh copy, so mutating a result does not modify the cached value. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.
-The `Cacheable<T>` type describes the shape a value keeps after a cache round trip.
+`LocalCacheStorage` keeps results by reference (no serialization, for performance), so a cache hit returns the same object: avoid mutating cached results. `RedisCacheStorage` returns a fresh copy on each hit.
+If a value cannot be serialized at runtime (e.g. the type check was bypassed), the result is returned but not cached, and `onError` is called. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.
+The `Cacheable<T>` type describes the accepted values.
 
 <br/>
 
@@ -524,7 +525,7 @@ Some utils derived from this library main functionalities.
 
 Will execute the async function once under the same context.
 Context is composed by an array.
-Results are kept in memory by reference (not serialized), so any value can be returned, such as clients or class instances.
+Results are kept in memory by reference, so the same instance is returned for the same context.
 Target sum function parameters do not count for the context.
 
 ```ts

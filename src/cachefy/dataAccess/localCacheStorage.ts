@@ -1,16 +1,13 @@
 import { CacheOutput, CacheStorage } from "../business/interfaces";
-import {
-  deserializeCacheValue,
-  serializeCacheValue,
-} from "../business/serializer";
 import { Key } from "../../common";
 
 /**
- * In-memory cache storage. Values are stored serialized, so they behave
- * exactly like in `RedisCacheStorage` and every hit returns a fresh copy.
+ * In-memory cache storage. Results are kept by reference (no serialization)
+ * for performance; `Cacheable<T>` restricts the accepted types at compile time
+ * so they match what `RedisCacheStorage` can store.
  */
 export class LocalCacheStorage implements CacheStorage {
-  private readonly storage: Record<Key, Buffer>;
+  private readonly storage: Record<Key, CacheOutput>;
 
   constructor() {
     this.storage = {};
@@ -18,11 +15,11 @@ export class LocalCacheStorage implements CacheStorage {
 
   async get(key: Key) {
     if (!(key in this.storage)) return { value: undefined, found: false };
-    return { value: deserializeCacheValue(this.storage[key]), found: true };
+    return { value: this.storage[key], found: true };
   }
 
   async set(key: Key, value: CacheOutput, ttl: number) {
-    this.storage[key] = serializeCacheValue(value);
+    this.storage[key] = value;
     if (ttl > 0)
       setTimeout(() => {
         this.delete(key);

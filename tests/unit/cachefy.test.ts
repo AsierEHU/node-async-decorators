@@ -35,4 +35,11 @@ describe("Local cache storage", () => {
       found: true,
     });
   });
+
+  test("Storage keeps results by reference (no serialization)", async () => {
+    const cacheStorage = new LocalCacheStorage();
+    const value = { list: [rn1] };
+    await cacheStorage.set("key", value, 0);
+    expect((await cacheStorage.get("key")).value).toBe(value);
+  });
 });

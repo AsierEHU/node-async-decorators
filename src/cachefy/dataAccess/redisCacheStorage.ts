@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { serialize, deserialize } from "node:v8";
 import { CacheOutput, CacheStorage } from "../business/interfaces";
-import {
-  deserializeCacheValue,
-  serializeCacheValue,
-} from "../business/serializer";
 import { Key } from "../../common";
 
 /**
@@ -18,8 +15,8 @@ export interface RedisCacheClient {
 }
 
 /**
- * Redis cache storage. Values are serialized with the same format as
- * `LocalCacheStorage` and stored as base64 strings.
+ * Redis cache storage. Values are serialized with `node:v8` (structured clone)
+ * and stored as base64 strings. `Cacheable<T>` describes the accepted types.
  */
 export class RedisCacheStorage implements CacheStorage {
   private readonly client: RedisCacheClient;
@@ -40,7 +37,7 @@ export class RedisCacheStorage implements CacheStorage {
     const value = await this.client.get(this.getSpacedKey(key));
     if (value === null) return { value: undefined, found: false };
     return {
-      value: deserializeCacheValue(Buffer.from(value, "base64")),
+      value: deserialize(Buffer.from(value, "base64")),
       found: true,
     };
   }
@@ -48,7 +45,7 @@ export class RedisCacheStorage implements CacheStorage {
   async set(key: Key, value: CacheOutput, ttl: number) {
     await this.client.set(
       this.getSpacedKey(key),
-      serializeCacheValue(value).toString("base64"),
+      serialize(value).toString("base64"),
       {
         PX: ttl,
       }
