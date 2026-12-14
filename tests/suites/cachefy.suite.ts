@@ -177,4 +177,48 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect("missing" in hit).toBe(true);
     expect(miss).toEqual(hit);
   });
+
+  const storageError = new Error("storage error");
+  const failingStorage = (method: "get" | "set") => () => {
+    const storage = storageFactory();
+    jest.spyOn(storage, method).mockRejectedValue(storageError);
+    return storage;
+  };
+
+  test("Default onError logs storage errors with console.error", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const func = cachefy(asyncSum, { storage: failingStorage("set") });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(consoleError).toHaveBeenCalledWith(storageError);
+    consoleError.mockRestore();
+  });
+
+  test("Storage write errors are reported with onError and the result is not cached", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      storage: failingStorage("set"),
+      onError,
+    });
+    await func(rn1, rn2);
+    await flushPromises();
+    await func(rn1, rn2);
+    expect(onError).toHaveBeenCalledWith(storageError);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
+  });
+
+  test("Storage read errors are reported with onError and count as a cache miss", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      storage: failingStorage("get"),
+      onError,
+    });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    expect(onError).toHaveBeenCalledWith(storageError);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
 };
