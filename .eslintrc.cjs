@@ -10,7 +10,7 @@ module.exports = {
   ignorePatterns: [
     "dist",
     ".eslintrc.cjs",
-    "jest.config.js",
+    "jest.unit.config.js",
     "jest.integration.config.js",
   ],
 };
