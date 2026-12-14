@@ -16,4 +16,7 @@ export {
 
 export { CacheStorage } from "./business/interfaces";
 
-export { RedisCacheStorage } from "./dataAccess/redisCacheStorage";
+export {
+  RedisCacheStorage,
+  RedisCacheClient,
+} from "./dataAccess/redisCacheStorage";

@@ -317,7 +317,8 @@ const defaultOptions: CacheOptions = {
 
 ### Redis
 
-Redis adapter using https://www.npmjs.com/package/redis version 4.
+Redis adapter tested with https://www.npmjs.com/package/redis version 6.
+`redis` is not a dependency of this library: install it yourself. `RedisCacheStorage` accepts any client matching the exported `RedisCacheClient` interface (`get`, `set` with `PX` option and `del`), such as the ones returned by `createClient()` or `createCluster()`.
 Will use a redis DB to store the cached results.
 As redis is a shared DB, by default the `RedisCacheStorage` object will create a unique space identifier to isolate the decorated function/object. You can use your custom space id to share cache stored results between multiple functions/instances.
 

@@ -1,17 +1,27 @@
 import { randomUUID } from "node:crypto";
-import type { RedisClientType } from "redis";
 import { CacheOutput, CacheStorage } from "../business/interfaces";
 import { Key } from "../../common";
 
+/**
+ * Minimal subset of a Redis client used by `RedisCacheStorage`.
+ * Declared here so the published types do not depend on the `redis` package.
+ * Clients created with `createClient()` or `createCluster()` from `redis` match it.
+ */
+export interface RedisCacheClient {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, options: { PX: number }): Promise<unknown>;
+  del(key: string): Promise<unknown>;
+}
+
 export class RedisCacheStorage implements CacheStorage {
-  private readonly client: RedisClientType;
+  private readonly client: RedisCacheClient;
   private readonly spaceId: string;
 
   constructor({
     redisClient,
     spaceId,
   }: {
-    redisClient: RedisClientType;
+    redisClient: RedisCacheClient;
     spaceId?: string;
   }) {
     this.client = redisClient;
