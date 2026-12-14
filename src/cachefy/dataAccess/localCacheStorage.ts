@@ -1,6 +1,11 @@
 import { CacheOutput, CacheStorage } from "../business/interfaces";
 import { Key } from "../../common";
 
+/**
+ * In-memory cache storage. Results are kept by reference (no serialization)
+ * for performance; `Cacheable<T>` restricts the accepted types at compile time
+ * so they match what `RedisCacheStorage` can store.
+ */
 export class LocalCacheStorage implements CacheStorage {
   private readonly storage: Record<Key, CacheOutput>;
 

@@ -3,6 +3,8 @@ import { cachefy as baseCachefy } from "./business/cachefy";
 import {
   CacheInput,
   CacheFunc,
+  CacheableFunc,
+  CacheableMethodKeys,
   CacheConfiguration,
   CacheStorage,
 } from "./business/interfaces";
@@ -29,38 +31,43 @@ const defaultCacheConfiguration: CacheConfiguration = {
 };
 
 export function cachefy<T extends CacheFunc>(
-  asyncFunc: T,
+  asyncFunc: T & CacheableFunc<T>,
   options: CacheOptionsRequired
-) {
+): T {
   const conf = configBuilder(options, defaultCacheConfiguration);
   return baseCachefy(asyncFunc, conf);
 }
 
 export function cachefyObject<T extends object>(
   target: T,
-  methodName: keyof T,
+  methodName: CacheableMethodKeys<T>,
   options: CacheOptionsRequired
 ) {
+  // `methodName` is already restricted to methods with cacheable results, so
+  // the check is not repeated for the (generic) proxified method.
   return proxifyObject(target, methodName, (asyncFunc) => {
-    return cachefy(asyncFunc, options);
+    return cachefy<CacheFunc>(asyncFunc, options) as typeof asyncFunc;
   });
 }
 
 export function cacheWithDefaultOptions(options: CacheOptionsRequired) {
   const defaultOptions = configBuilder(options, defaultCacheConfiguration);
 
-  function cachefy<T extends CacheFunc>(asyncFunc: T, options?: CacheOptions) {
+  function cachefy<T extends CacheFunc>(
+    asyncFunc: T & CacheableFunc<T>,
+    options?: CacheOptions
+  ): T {
     const conf = configBuilder(options, defaultOptions);
     return baseCachefy(asyncFunc, conf);
   }
 
   function cachefyObject<T extends object>(
     target: T,
-    methodName: keyof T,
+    methodName: CacheableMethodKeys<T>,
     options?: CacheOptions
   ) {
     return proxifyObject(target, methodName, (asyncFunc) => {
-      return cachefy(asyncFunc, options);
+      return cachefy<CacheFunc>(asyncFunc, options) as typeof asyncFunc;
     });
   }
 

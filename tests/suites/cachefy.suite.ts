@@ -6,6 +6,7 @@ import {
   asyncUniqueNumber,
   sampleObject,
   wait,
+  flushPromises,
 } from "../utils";
 
 /**
@@ -129,5 +130,120 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
       sampleObject.asyncSum(rn1),
     ]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Rich values survive the cache round trip (same result on miss and hit)", async () => {
+    type Rich = {
+      date: Date;
+      map: Map<string, { nested: number[] }>;
+      set: Set<number>;
+      big: bigint;
+      missing: undefined;
+      nan: number;
+      regexp: RegExp;
+      buffer: Buffer;
+      self?: Rich;
+    };
+    const build = (): Rich => {
+      const rich: Rich = {
+        date: new Date(0),
+        map: new Map([["a", { nested: [1, 2] }]]),
+        set: new Set([rn1]),
+        big: BigInt("100000000000000000000"),
+        missing: undefined,
+        nan: NaN,
+        regexp: /a+/g,
+        buffer: Buffer.from("hello"),
+      };
+      rich.self = rich;
+      return rich;
+    };
+    const spyedFunction = jest.fn(async (n: number) => {
+      void n;
+      return build();
+    });
+    const func = cachefy(spyedFunction);
+    const miss = await func(rn1);
+    await flushPromises();
+    const hit = await func(rn1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    expect(hit).toEqual(build());
+    // Not `toBeInstanceOf`: Jest runs tests in a separate realm, so values
+    // deserialized by node:v8 (Redis) use the outer realm's constructors.
+    expect(Object.prototype.toString.call(hit.date)).toBe("[object Date]");
+    expect(hit.date.getTime()).toBe(0);
+    expect(hit.map.get("a")).toEqual({ nested: [1, 2] });
+    expect(hit.self).toBe(hit);
+    expect("missing" in hit).toBe(true);
+    expect(miss).toEqual(hit);
+  });
+
+  const storageError = new Error("storage error");
+  const failingStorage = (method: "get" | "set") => () => {
+    const storage = storageFactory();
+    jest.spyOn(storage, method).mockRejectedValue(storageError);
+    return storage;
+  };
+
+  test("Default onError logs storage errors with console.error", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const func = cachefy(asyncSum, { storage: failingStorage("set") });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(consoleError).toHaveBeenCalledWith(storageError);
+    consoleError.mockRestore();
+  });
+
+  test("Storage write errors are reported with onError and the result is not cached", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      storage: failingStorage("set"),
+      onError,
+    });
+    await func(rn1, rn2);
+    await flushPromises();
+    await func(rn1, rn2);
+    expect(onError).toHaveBeenCalledWith(storageError);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
+  });
+
+  test("Storage read errors are reported with onError and count as a cache miss", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      storage: failingStorage("get"),
+      onError,
+    });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    expect(onError).toHaveBeenCalledWith(storageError);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Custom context is used to cache calls", async () => {
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      context: (params) => [params[0]],
+    });
+    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
+    await flushPromises();
+    expect(await func(rn1, rn3)).toBe(rn1 + rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("cacheWithDefaultOptions applies its ttl and lets each call override it", async () => {
+    const { cachefy } = cacheWithDefaultOptions({
+      ttl: 300,
+      storage: storageFactory,
+    });
+    const longTtl = cachefy(asyncUniqueNumber);
+    const shortTtl = cachefy(asyncUniqueNumber, { ttl: 50 });
+    const [long1, short1] = await Promise.all([longTtl(), shortTtl()]);
+    await wait(100);
+    const [long2, short2] = await Promise.all([longTtl(), shortTtl()]);
+    expect(long2).toBe(long1);
+    expect(short2).not.toBe(short1);
   });
 };

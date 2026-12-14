@@ -41,6 +41,18 @@ describe("Execute once Test", () => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
+  test("Execute once keeps results by reference, so non-serializable values work", async () => {
+    const once = buildOnce();
+    const client = { query: () => "ok" };
+    const result1 = await once(async () => client, ["client"]);
+    const result2 = await once(
+      async () => ({ query: () => "other" }),
+      ["client"]
+    );
+    expect(result1).toBe(client);
+    expect(result2).toBe(client);
+  });
+
   test("Original function is called as many times as different contexts", async () => {
     const once = buildOnce();
     const spyedFunction = jest.fn(asyncSum);

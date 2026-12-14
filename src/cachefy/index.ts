@@ -14,7 +14,7 @@ export {
   CacheOptionsRequired,
 };
 
-export { CacheStorage } from "./business/interfaces";
+export { CacheStorage, Cacheable } from "./business/interfaces";
 
 export {
   RedisCacheStorage,

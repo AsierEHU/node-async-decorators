@@ -325,11 +325,27 @@ const defaultOptions: CacheOptions = {
 
 <br/>
 
+### Cacheable values
+
+`cachefy` and `cachefyObject` only accept functions whose result can be cached by every built-in storage, so switching between `LocalCacheStorage` and `RedisCacheStorage` never changes what compiles. The accepted types are the ones supported by the [`node:v8` serialization](https://nodejs.org/api/v8.html#serialization-api) (structured clone) used by `RedisCacheStorage`:
+
+- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, interfaces, arrays, nested structures and circular references.
+- ✅ `Date`, `RegExp`, `Map`, `Set`, `Error`, typed arrays and `Buffer`.
+- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time (`cachefyObject` only accepts the names of async methods whose result is cacheable).
+- ⚠️ Class instances are accepted, but `RedisCacheStorage` returns them as plain objects (their prototype and methods are lost).
+
+`LocalCacheStorage` keeps results by reference (no serialization, for performance), so a cache hit returns the same object: avoid mutating cached results. `RedisCacheStorage` returns a fresh copy on each hit.
+If a value cannot be serialized at runtime (e.g. the type check was bypassed), the result is returned but not cached, and `onError` is called. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.
+The `Cacheable<T>` type describes the accepted values.
+
+<br/>
+
 ### Redis
 
 Redis adapter tested with https://www.npmjs.com/package/redis version 6.
 `redis` is not a dependency of this library: install it yourself. `RedisCacheStorage` accepts any client matching the exported `RedisCacheClient` interface (`get`, `set` with `PX` option and `del`), such as the ones returned by `createClient()` or `createCluster()`.
 Will use a redis DB to store the cached results.
+Values are stored as base64 strings using the format described in [Cacheable values](#cacheable-values). The format depends on the Node.js (V8) version: avoid sharing a cache space between processes running different Node.js versions.
 As redis is a shared DB, by default the `RedisCacheStorage` object will create a unique space identifier to isolate the decorated function/object. You can use your custom space id to share cache stored results between multiple functions/instances.
 
 <br/>
@@ -510,6 +526,7 @@ Some utils derived from this library main functionalities.
 
 Will execute the async function once under the same context.
 Context is composed by an array.
+Results are kept in memory by reference, so the same instance is returned for the same context.
 Target sum function parameters do not count for the context.
 
 ```ts
