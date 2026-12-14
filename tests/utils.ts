@@ -16,7 +16,6 @@ export function wait(time: number): Promise<void> {
   });
 }
 
-let count = 0;
 /**
  * Lets pending `then`/`finally` callbacks run.
  */
@@ -24,6 +23,7 @@ export function flushPromises(): Promise<void> {
   return wait(0);
 }
 
+let count = 0;
 export function uniqueNumber() {
   return count++;
 }
