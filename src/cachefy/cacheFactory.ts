@@ -42,9 +42,10 @@ export function cachefyObject<T extends object>(
   methodName: keyof T,
   options: CacheOptionsRequired
 ) {
-  const conf = configBuilder(options, defaultCacheConfiguration);
+  // Method result types are not known here, so the compile-time cacheable
+  // check is skipped (`CacheFunc`); non-serializable results reach onError.
   return proxifyObject(target, methodName, (asyncFunc) => {
-    return baseCachefy(asyncFunc, conf);
+    return cachefy<CacheFunc>(asyncFunc, options) as typeof asyncFunc;
   });
 }
 
@@ -64,9 +65,8 @@ export function cacheWithDefaultOptions(options: CacheOptionsRequired) {
     methodName: keyof T,
     options?: CacheOptions
   ) {
-    const conf = configBuilder(options, defaultOptions);
     return proxifyObject(target, methodName, (asyncFunc) => {
-      return baseCachefy(asyncFunc, conf);
+      return cachefy<CacheFunc>(asyncFunc, options) as typeof asyncFunc;
     });
   }
 
