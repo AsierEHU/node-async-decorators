@@ -1,8 +1,8 @@
 import { buildOnce, executeInBatch, executeInParallel } from "../src/utils";
 import {
   uniqueNumber,
-  mockFunction,
-  mockErrorFunction,
+  asyncSum,
+  asyncRejected,
   ParallelCounter,
 } from "./utils";
 
@@ -12,8 +12,8 @@ describe("Execute once Test", () => {
 
   test("Execute once function returns expected right results", async () => {
     const once = buildOnce();
-    const resultReal = await mockFunction(rn1, rn2);
-    const result = await once(() => mockFunction(rn1, rn2), []);
+    const resultReal = await asyncSum(rn1, rn2);
+    const result = await once(() => asyncSum(rn1, rn2), []);
     expect(result).toEqual(resultReal);
   });
 
@@ -21,18 +21,18 @@ describe("Execute once Test", () => {
     expect.assertions(1);
     const once = buildOnce();
     try {
-      await mockErrorFunction(rn1, rn2);
+      await asyncRejected(rn1, rn2);
     } catch (e: unknown) {
       if (e instanceof Error)
-        await expect(
-          once(() => mockErrorFunction(rn1, rn2), [])
-        ).rejects.toThrow(e);
+        await expect(once(() => asyncRejected(rn1, rn2), [])).rejects.toThrow(
+          e
+        );
     }
   });
 
   test("Original function is only called once (for the same context)", async () => {
     const once = buildOnce();
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     await Promise.all([
       once(() => spyedFunction(3, 6), []),
       once(() => spyedFunction(4, 7), []),
@@ -43,7 +43,7 @@ describe("Execute once Test", () => {
 
   test("Original function is called as many times as different contexts", async () => {
     const once = buildOnce();
-    const spyedFunction = jest.fn(mockFunction);
+    const spyedFunction = jest.fn(asyncSum);
     await Promise.all([
       once(() => spyedFunction(3, 6), ["hello", 5]),
       once(() => spyedFunction(4, 7), ["other"]),
@@ -60,7 +60,7 @@ describe("Execute in parallel Test", () => {
   const rn3 = uniqueNumber();
 
   test("Execute in parallel function returns expected right results", async () => {
-    const tasks = [() => mockFunction(rn1, rn2), () => mockFunction(rn1, rn2)];
+    const tasks = [() => asyncSum(rn1, rn2), () => asyncSum(rn1, rn2)];
     const resultReal = await Promise.all(tasks.map((task) => task()));
     const result = await executeInParallel(tasks, 2);
     expect(result).toEqual(resultReal);
@@ -68,10 +68,7 @@ describe("Execute in parallel Test", () => {
 
   test("Execute in parallel function returns expected exception results", async () => {
     expect.assertions(1);
-    const tasks = [
-      () => mockFunction(rn1, rn2),
-      () => mockErrorFunction(rn1, rn2),
-    ];
+    const tasks = [() => asyncSum(rn1, rn2), () => asyncRejected(rn1, rn2)];
     try {
       await Promise.all(tasks.map((task) => task()));
     } catch (e: unknown) {
@@ -82,13 +79,13 @@ describe("Execute in parallel Test", () => {
 
   test("The max number of running tasks at the same time is 2", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const tasks = [
-      () => mockFunctionWrap(rn1, rn2),
-      () => mockFunctionWrap(rn1, rn2),
-      () => mockFunctionWrap(rn1, rn3),
-      () => mockFunctionWrap(rn2, rn2),
-      () => mockFunctionWrap(rn2, rn3),
+      () => wrappedFunction(rn1, rn2),
+      () => wrappedFunction(rn1, rn2),
+      () => wrappedFunction(rn1, rn3),
+      () => wrappedFunction(rn2, rn2),
+      () => wrappedFunction(rn2, rn3),
     ];
     await executeInParallel(tasks, 2);
     expect(parallelCounter.getParallelCount()).toBe(2);
@@ -104,7 +101,7 @@ describe("Execute in batch Test", () => {
   const rn3 = uniqueNumber();
 
   test("Execute in batch function returns expected right results", async () => {
-    const tasks = [() => mockFunction(rn1, rn2), () => mockFunction(rn1, rn2)];
+    const tasks = [() => asyncSum(rn1, rn2), () => asyncSum(rn1, rn2)];
     const resultReal = await Promise.all(tasks.map((task) => task()));
     const result = await executeInBatch(tasks, 2);
     expect(result).toEqual(resultReal);
@@ -112,10 +109,7 @@ describe("Execute in batch Test", () => {
 
   test("Execute in batch function returns expected exception results", async () => {
     expect.assertions(1);
-    const tasks = [
-      () => mockFunction(rn1, rn2),
-      () => mockErrorFunction(rn1, rn2),
-    ];
+    const tasks = [() => asyncSum(rn1, rn2), () => asyncRejected(rn1, rn2)];
     try {
       await Promise.all(tasks.map((task) => task()));
     } catch (e: unknown) {
@@ -126,13 +120,13 @@ describe("Execute in batch Test", () => {
 
   test("The max number of running tasks is 2 at the same time", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const tasks = [
-      () => mockFunctionWrap(rn1, rn2),
-      () => mockFunctionWrap(rn1, rn2),
-      () => mockFunctionWrap(rn1, rn3),
-      () => mockFunctionWrap(rn2, rn2),
-      () => mockFunctionWrap(rn2, rn3),
+      () => wrappedFunction(rn1, rn2),
+      () => wrappedFunction(rn1, rn2),
+      () => wrappedFunction(rn1, rn3),
+      () => wrappedFunction(rn2, rn2),
+      () => wrappedFunction(rn2, rn3),
     ];
     await executeInBatch(tasks, 2);
     expect(parallelCounter.getParallelCount()).toBe(2);
@@ -143,10 +137,10 @@ describe("Execute in batch Test", () => {
 
   test("Return an error if receives a negative concurrency parameter", async () => {
     const parallelCounter = new ParallelCounter();
-    const mockFunctionWrap = parallelCounter.wrapFunction(mockFunction);
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const tasks = [
-      () => mockFunctionWrap(rn1, rn2),
-      () => mockFunctionWrap(rn1, rn2),
+      () => wrappedFunction(rn1, rn2),
+      () => wrappedFunction(rn1, rn2),
     ];
     let error: unknown = null;
     try {
