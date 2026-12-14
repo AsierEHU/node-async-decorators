@@ -10,7 +10,7 @@ import { Key } from "../../common";
  */
 export interface RedisCacheClient {
   get(key: string): Promise<string | null>;
-  set(key: string, value: string, options: { PX: number }): Promise<unknown>;
+  set(key: string, value: string, options?: { PX: number }): Promise<unknown>;
   del(key: string): Promise<unknown>;
 }
 
@@ -42,14 +42,15 @@ export class RedisCacheStorage implements CacheStorage {
     };
   }
 
+  /**
+   * A `ttl` of 0 (or less) stores the value without expiration,
+   * as `LocalCacheStorage` does.
+   */
   async set(key: Key, value: CacheOutput, ttl: number) {
-    await this.client.set(
-      this.getSpacedKey(key),
-      serialize(value).toString("base64"),
-      {
-        PX: ttl,
-      }
-    );
+    const spacedKey = this.getSpacedKey(key);
+    const serialized = serialize(value).toString("base64");
+    if (ttl > 0) await this.client.set(spacedKey, serialized, { PX: ttl });
+    else await this.client.set(spacedKey, serialized);
   }
 
   async delete(key: Key) {

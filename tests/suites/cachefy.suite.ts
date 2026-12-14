@@ -233,6 +233,26 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
+  test("Results never expire when ttl is 0", async () => {
+    const cacheStorage = storageFactory();
+    const spyedSet = jest.spyOn(cacheStorage, "set");
+    const spyedFunction = jest.fn(asyncSum);
+    const onError = jest.fn();
+    const func = cachefy(spyedFunction, {
+      ttl: 0,
+      storage: () => cacheStorage,
+      onError,
+    });
+    await func(rn1, rn2);
+    await flushPromises();
+    await wait(50);
+    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    // Entries without expiration must be removed by hand.
+    await cacheStorage.delete(spyedSet.mock.calls[0][0]);
+  });
+
   test("cacheWithDefaultOptions applies its ttl and lets each call override it", async () => {
     const { cachefy } = cacheWithDefaultOptions({
       ttl: 300,
