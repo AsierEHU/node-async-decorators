@@ -321,7 +321,7 @@ Every built-in storage (`LocalCacheStorage` and `RedisCacheStorage`) serializes 
 
 - ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, arrays, nested structures and circular references.
 - ✅ `Date`, `RegExp`, `Map`, `Set`, `Error`, typed arrays and `Buffer`.
-- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time. If one reaches the cache at runtime, the result is returned but not cached, and `onError` is called.
+- ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time (`cachefyObject` only accepts the names of async methods whose result is cacheable). If one reaches the cache at runtime, the result is returned but not cached, and `onError` is called.
 - ⚠️ Class instances are cached as plain objects (their prototype and methods are lost).
 
 Each cache hit returns a fresh copy, so mutating a result does not modify the cached value. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.

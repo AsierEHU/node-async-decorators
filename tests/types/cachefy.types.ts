@@ -2,7 +2,7 @@
  * Compile-time checks for cachefy types. Run with `npm run test:types`.
  * Each `@ts-expect-error` line must fail to compile; the rest must compile.
  */
-import { cachefy, cacheWithDefaultOptions } from "../../src";
+import { cachefy, cachefyObject, cacheWithDefaultOptions } from "../../src";
 
 interface User {
   id: number;
@@ -69,3 +69,34 @@ const withDefaults = cacheWithDefaultOptions({ ttl: 1 });
 withDefaults.cachefy(getUser);
 // @ts-expect-error functions cannot be cached
 withDefaults.cachefy(async () => () => 1);
+
+// cachefyObject only accepts async methods with cacheable results.
+class UserService {
+  count = 0;
+  async getUser(id: number): Promise<User> {
+    return getUser(id);
+  }
+  async getAll() {
+    return [{ id: 1, tags: new Set<string>() }];
+  }
+  async getHandler() {
+    return () => this.count;
+  }
+  getSync() {
+    return this.count;
+  }
+}
+const service = new UserService();
+cachefyObject(service, "getUser", { ttl: 1 });
+cachefyObject(service, "getAll", { ttl: 1 });
+withDefaults.cachefyObject(service, "getUser");
+// @ts-expect-error result is a function, so it cannot be cached
+cachefyObject(service, "getHandler", { ttl: 1 });
+// @ts-expect-error not an async method
+cachefyObject(service, "getSync", { ttl: 1 });
+// @ts-expect-error not a method
+cachefyObject(service, "count", { ttl: 1 });
+// @ts-expect-error unknown key
+cachefyObject(service, "missing", { ttl: 1 });
+// @ts-expect-error result is a function, so it cannot be cached
+withDefaults.cachefyObject(service, "getHandler");

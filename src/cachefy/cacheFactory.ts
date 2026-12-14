@@ -4,6 +4,7 @@ import {
   CacheInput,
   CacheFunc,
   CacheableFunc,
+  CacheableMethodKeys,
   CacheConfiguration,
   CacheStorage,
 } from "./business/interfaces";
@@ -39,11 +40,11 @@ export function cachefy<T extends CacheFunc>(
 
 export function cachefyObject<T extends object>(
   target: T,
-  methodName: keyof T,
+  methodName: CacheableMethodKeys<T>,
   options: CacheOptionsRequired
 ) {
-  // Method result types are not known here, so the compile-time cacheable
-  // check is skipped (`CacheFunc`); non-serializable results reach onError.
+  // `methodName` is already restricted to methods with cacheable results, so
+  // the check is not repeated for the (generic) proxified method.
   return proxifyObject(target, methodName, (asyncFunc) => {
     return cachefy<CacheFunc>(asyncFunc, options) as typeof asyncFunc;
   });
@@ -62,7 +63,7 @@ export function cacheWithDefaultOptions(options: CacheOptionsRequired) {
 
   function cachefyObject<T extends object>(
     target: T,
-    methodName: keyof T,
+    methodName: CacheableMethodKeys<T>,
     options?: CacheOptions
   ) {
     return proxifyObject(target, methodName, (asyncFunc) => {

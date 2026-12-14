@@ -53,6 +53,17 @@ export type CacheableFunc<F extends CacheFunc> =
         "Error: the function result cannot be cached (functions, symbols and methods are not serializable)": never;
       };
 
+/**
+ * Keys of `T` whose value is an async method with a cacheable result.
+ */
+export type CacheableMethodKeys<T> = {
+  [K in keyof T]-?: T[K] extends CacheFunc
+    ? IsCacheable<Awaited<ReturnType<T[K]>>> extends true
+      ? K
+      : never
+    : never;
+}[keyof T];
+
 export interface CacheStorage {
   get(key: Key): Promise<{ value: CacheOutput | undefined; found: boolean }>;
   set(key: Key, value: CacheOutput, ttl: number): Promise<void>;
