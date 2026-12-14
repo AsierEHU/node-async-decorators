@@ -1,7 +1,7 @@
 import { cachefy } from "../../src/cachefy";
 import { LocalCacheStorage } from "../../src/cachefy/dataAccess/localCacheStorage";
 import { runCacheTestsSuite } from "../suites/cachefy.suite";
-import { uniqueNumber, mockFunction, wait } from "../utils";
+import { uniqueNumber, asyncSum, wait } from "../utils";
 
 describe("Cache Test (Local storage)", () => {
   runCacheTestsSuite(() => new LocalCacheStorage());
@@ -15,7 +15,7 @@ describe("Local cache storage", () => {
   test("Storage remove all it's results when TTL has been expired", async () => {
     const cacheStorage = new LocalCacheStorage();
     const spyedFunc = jest.spyOn(cacheStorage, "delete");
-    const func = cachefy(mockFunction, {
+    const func = cachefy(asyncSum, {
       ttl: 1000,
       storage: () => {
         return cacheStorage;
