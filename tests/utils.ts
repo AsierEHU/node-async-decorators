@@ -16,6 +16,13 @@ export function wait(time: number): Promise<void> {
   });
 }
 
+/**
+ * Lets pending `then`/`finally` callbacks run.
+ */
+export function flushPromises(): Promise<void> {
+  return wait(0);
+}
+
 let count = 0;
 export function uniqueNumber() {
   return count++;
@@ -86,7 +93,7 @@ export function asyncRejected(
   });
 }
 
-class SampleObject {
+export class SampleObject {
   private number = 3;
   async asyncSum(number: number) {
     return number + this.number;
