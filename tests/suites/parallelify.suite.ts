@@ -45,7 +45,7 @@ export const runParallelTestsSuite = (
     const spyedFunction = jest.fn(mockFunction);
     const func = parallelify(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(3);
+    expect(spyedFunction).toHaveBeenCalledTimes(3);
   });
 
   test("Parallelified function returns the same result after the queue process finished in every call (for the same context)", async () => {
@@ -147,7 +147,7 @@ export const runParallelTestsSuite = (
       func(rn1, rn3),
       func(rn2, rn3),
     ]);
-    expect(spyedFunc).toBeCalledTimes(3);
+    expect(spyedFunc).toHaveBeenCalledTimes(3);
   });
 
   test("Proxy object with parallelify works -> Original function is being called one by one (concurrency 1, same context)", async () => {

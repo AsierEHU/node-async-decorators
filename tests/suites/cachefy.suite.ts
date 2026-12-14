@@ -43,7 +43,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     const spyedFunction = jest.fn(mockFunction);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Cached function returns the same result after the batching process finished in every call (for the same context)", async () => {
@@ -70,7 +70,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     //Batch finished but not TTL
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Original function (for the same context) is called more times if promise and TTL has expired", async () => {
@@ -81,14 +81,14 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await wait(2000);
     //TTL finished
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Original function (for different context) is called more times before promise and TTL has been resolved", async () => {
     const spyedFunction = jest.fn(mockFunction);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    expect(spyedFunction).toBeCalledTimes(2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Without params' functions use the same context by default", async () => {
@@ -111,7 +111,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     });
     await func(rn1, rn2);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunc).toBeCalledTimes(2);
+    expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
   test("Proxy object with cache works -> Original function is only called once (for the same context) until the TTL has expired", async () => {
@@ -128,6 +128,6 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
       mockObject.mockFunction(rn1),
       mockObject.mockFunction(rn1),
     ]);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 };
