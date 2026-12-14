@@ -23,6 +23,6 @@ describe("Local cache storage", () => {
     });
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
     await wait(2000);
-    expect(spyedFunc).toBeCalledTimes(2);
+    expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 });

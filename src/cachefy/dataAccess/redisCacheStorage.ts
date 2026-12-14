@@ -1,21 +1,21 @@
-import { createClient } from "redis";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
+import type { RedisClientType } from "redis";
 import { CacheOutput, CacheStorage } from "../business/interfaces";
 import { Key } from "../../common";
 
 export class RedisCacheStorage implements CacheStorage {
-  private readonly client: ReturnType<typeof createClient>;
+  private readonly client: RedisClientType;
   private readonly spaceId: string;
 
   constructor({
     redisClient,
     spaceId,
   }: {
-    redisClient: ReturnType<typeof createClient>;
+    redisClient: RedisClientType;
     spaceId?: string;
   }) {
     this.client = redisClient;
-    this.spaceId = spaceId || uuidv4();
+    this.spaceId = spaceId || randomUUID();
   }
 
   async get(key: Key) {

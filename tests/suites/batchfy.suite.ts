@@ -41,7 +41,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Batched function returns the same result after the batching process finished in every call (for the same context)", async () => {
@@ -67,14 +67,14 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toBeCalledTimes(2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Original function (for different context) is called same times as contexts before previous batch process has been resolved", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    expect(spyedFunction).toBeCalledTimes(2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Without params' functions use the same context by default", async () => {
@@ -96,7 +96,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
       },
     });
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    expect(spyedFunc).toBeCalledTimes(2);
+    expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
   test("Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
@@ -107,6 +107,6 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     const promise3 = sampleObject.asyncSum(rn1);
     expect(await promise1).toBe(await promise2);
     expect(await promise2).toBe(await promise3);
-    expect(spyedFunction).toBeCalledTimes(1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 };

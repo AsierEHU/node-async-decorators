@@ -1,4 +1,4 @@
-import hasher from "node-object-hash";
+import { hasher } from "node-object-hash";
 import { Context, Key, GenericAsyncFunction } from "./interfaces";
 
 const hashSortCoerce = hasher({ coerce: false, sort: false });
