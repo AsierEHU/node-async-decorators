@@ -7,5 +7,10 @@ module.exports = {
   parser: "@typescript-eslint/parser",
   plugins: ["@typescript-eslint"],
   root: true,
-  ignorePatterns: ["dist", ".eslintrc.cjs", "jest.config.js"],
+  ignorePatterns: [
+    "dist",
+    ".eslintrc.cjs",
+    "jest.unit.config.js",
+    "jest.integration.config.js",
+  ],
 };

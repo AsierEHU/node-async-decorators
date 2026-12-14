@@ -1,5 +1,4 @@
-import { cacheWithDefaultOptions, RedisCacheStorage } from "../src/cachefy";
-import { LocalCacheStorage } from "../src/cachefy/dataAccess/localCacheStorage";
+import { cacheWithDefaultOptions, CacheStorage } from "../../src/cachefy";
 import {
   uniqueNumber,
   mockFunction,
@@ -7,13 +6,17 @@ import {
   mockNoParamsUniqueFunction,
   mockObject,
   wait,
-  createRedisClient,
-} from "./utils";
+} from "../utils";
 
-const runCacheTestsSuite = (
-  cachefy: ReturnType<typeof cacheWithDefaultOptions>["cachefy"],
-  cachefyObject: ReturnType<typeof cacheWithDefaultOptions>["cachefyObject"]
-) => {
+/**
+ * Storage-agnostic cache test suite. Every storage implementation
+ * (local, Redis, custom...) must pass it.
+ */
+export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
+  const { cachefy, cachefyObject } = cacheWithDefaultOptions({
+    ttl: 1000,
+    storage: storageFactory,
+  });
   const rn1 = uniqueNumber();
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
@@ -99,7 +102,7 @@ const runCacheTestsSuite = (
   });
 
   test("Storage is only called twice (for the same context) until the TTL has expired", async () => {
-    const cacheStorage = new LocalCacheStorage();
+    const cacheStorage = storageFactory();
     const spyedFunc = jest.spyOn(cacheStorage, "get");
     const func = cachefy(mockFunction, {
       storage: () => {
@@ -108,19 +111,6 @@ const runCacheTestsSuite = (
     });
     await func(rn1, rn2);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunc).toBeCalledTimes(2);
-  });
-
-  test("Storage remove all it's results when TTL has been expired", async () => {
-    const cacheStorage = new LocalCacheStorage();
-    const spyedFunc = jest.spyOn(cacheStorage, "delete");
-    const func = cachefy(mockFunction, {
-      storage: () => {
-        return cacheStorage;
-      },
-    });
-    await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    await wait(2000);
     expect(spyedFunc).toBeCalledTimes(2);
   });
 
@@ -141,29 +131,3 @@ const runCacheTestsSuite = (
     expect(spyedFunction).toBeCalledTimes(1);
   });
 };
-
-describe("Cache Test (Default config)", () => {
-  const { cachefy, cachefyObject } = cacheWithDefaultOptions({ ttl: 1000 });
-
-  runCacheTestsSuite(cachefy, cachefyObject);
-});
-
-// TODO: move to integration tests
-
-// describe("Cache Test (Redis storage)", () => {
-//   const redisClient = createRedisClient();
-//   const { cachefy, cachefyObject } = cacheWithDefaultOptions({
-//     ttl: 1000,
-//     storage: () => new RedisCacheStorage({ redisClient }),
-//   });
-
-//   beforeAll(async () => {
-//     await redisClient.connect();
-//   });
-
-//   afterAll(async () => {
-//     await redisClient.disconnect();
-//   });
-
-//   runCacheTestsSuite(cachefy, cachefyObject);
-// });

@@ -1,0 +1,28 @@
+import { cachefy } from "../../src/cachefy";
+import { LocalCacheStorage } from "../../src/cachefy/dataAccess/localCacheStorage";
+import { runCacheTestsSuite } from "../suites/cachefy.suite";
+import { uniqueNumber, mockFunction, wait } from "../utils";
+
+describe("Cache Test (Local storage)", () => {
+  runCacheTestsSuite(() => new LocalCacheStorage());
+});
+
+describe("Local cache storage", () => {
+  const rn1 = uniqueNumber();
+  const rn2 = uniqueNumber();
+  const rn3 = uniqueNumber();
+
+  test("Storage remove all it's results when TTL has been expired", async () => {
+    const cacheStorage = new LocalCacheStorage();
+    const spyedFunc = jest.spyOn(cacheStorage, "delete");
+    const func = cachefy(mockFunction, {
+      ttl: 1000,
+      storage: () => {
+        return cacheStorage;
+      },
+    });
+    await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
+    await wait(2000);
+    expect(spyedFunc).toBeCalledTimes(2);
+  });
+});

@@ -1,14 +1,20 @@
-import { batchfy, batchfyObject } from "../src/batchfy";
-import { LocalBatchStorage } from "../src/batchfy/dataAccess/localBatchStorage";
+import { batchWithDefaultOptions } from "../../src/batchfy";
+import { BatchStorage } from "../../src/batchfy/business/interfaces";
 import {
   uniqueNumber,
   mockFunction,
   mockErrorFunction,
   mockNoParamsUniqueFunction,
   mockObject,
-} from "./utils";
+} from "../utils";
 
-describe("Batch Test (Default config)", () => {
+/**
+ * Storage-agnostic batch test suite. Every storage implementation must pass it.
+ */
+export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
+  const { batchfy, batchfyObject } = batchWithDefaultOptions({
+    storage: storageFactory,
+  });
   const rn1 = uniqueNumber();
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
@@ -82,7 +88,7 @@ describe("Batch Test (Default config)", () => {
   });
 
   test("Storage remove all it's promises when they have been resolved", async () => {
-    const batchStorage = new LocalBatchStorage();
+    const batchStorage = storageFactory();
     const spyedFunc = jest.spyOn(batchStorage, "delete");
     const func = batchfy(mockFunction, {
       storage: () => {
@@ -103,4 +109,4 @@ describe("Batch Test (Default config)", () => {
     expect(await promise2).toBe(await promise3);
     expect(spyedFunction).toBeCalledTimes(1);
   });
-});
+};

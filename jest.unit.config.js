@@ -3,4 +3,5 @@ module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
   collectCoverage: true,
+  testMatch: ["<rootDir>/tests/unit/**/*.test.ts"],
 };

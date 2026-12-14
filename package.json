@@ -32,12 +32,14 @@
   },
   "scripts": {
     "build": "rimraf dist && tsc -b tsconfig.build.json",
-    "test": "jest",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "jest -c jest.unit.config.js",
+    "test:integration": "jest -c jest.integration.config.js",
     "lint:fix": "eslint --fix .",
     "lint": "eslint .",
     "format": "prettier --ignore-path .gitignore --write \"**/*.+(js|ts|json)\"",
     "update:dependencies": "npm update --save",
-    "prepublishOnly": "npm i && npm run test && npm run build"
+    "prepublishOnly": "npm i && npm run test:unit && npm run build"
   },
   "author": "Asier López",
   "license": "MIT",
