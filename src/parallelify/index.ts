@@ -2,18 +2,14 @@ import {
   parallelify,
   parallelifyObject,
   parallelWithDefaultOptions,
-  ParallelOptions,
-  ParallelOptionsRequired,
 } from "./parallelFactory";
 
+export { parallelify, parallelifyObject, parallelWithDefaultOptions };
+
 export {
-  parallelify,
-  parallelifyObject,
-  parallelWithDefaultOptions,
+  TaskQueueRunnerStorage,
   ParallelOptions,
   ParallelOptionsRequired,
-};
-
-export { TaskQueueRunnerStorage } from "./business/interfaces";
+} from "./business/interfaces";
 export { TaskQueueRunner } from "./business/taskQueueRunner";
 export { LocalTaskQueueRunnerStorage } from "./dataAccess/localTaskQueueRunnerStorage";

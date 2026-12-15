@@ -1,10 +1,4 @@
-import {
-  AsyncFunction,
-  Context,
-  ContextParams,
-  Key,
-  StorageResult,
-} from "../../common";
+import { AsyncFunction, Key, StorageResult } from "../../common";
 import { TaskQueueRunner } from "./taskQueueRunner";
 
 export type ParallelOutput = unknown;
@@ -18,12 +12,27 @@ export interface TaskQueueRunnerStorage {
   set(key: Key, value: TaskQueueRunner): void;
   delete(key: Key): void;
 }
-export interface ParallelConfiguration {
+export interface ParallelConfiguration<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> {
   storage(): TaskQueueRunnerStorage;
   onError(error: unknown): void;
-  context(params: ContextParams): Context;
-  contextKey(context: Context): Key;
+  context(params: P): C;
+  contextKey(context: C): Key;
   concurrency: number;
 }
-export type ParallelOptions = Partial<ParallelConfiguration>;
 export type Task = () => Promise<ParallelOutput>;
+
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type ParallelOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<ParallelConfiguration<P, C>>;
+export type ParallelOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = ParallelOptions<P, C> & Pick<ParallelConfiguration, "concurrency">;

@@ -1,10 +1,4 @@
-import {
-  AsyncFunction,
-  Context,
-  ContextParams,
-  Key,
-  StorageResult,
-} from "../../common";
+import { AsyncFunction, Key, StorageResult } from "../../common";
 
 export type CacheOutput = unknown;
 
@@ -74,11 +68,38 @@ export interface CacheStorage {
   set(key: Key, value: CacheOutput, ttl: number): Promise<void>;
   delete(key: Key): Promise<void>;
 }
-export interface CacheConfiguration {
+export interface CacheConfiguration<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> {
   storage(): CacheStorage;
   onError(error: unknown): void;
-  context(params: ContextParams): Context;
-  contextKey(context: Context): Key;
+  context(params: P): C;
+  contextKey(context: C): Key;
   /** Milliseconds until a cached result expires; 0 means it never expires. */
   ttl: number;
+}
+
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type CacheOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<CacheConfiguration<P, C>>;
+export type CacheOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = CacheOptions<P, C> & Pick<CacheConfiguration, "ttl">;
+
+/**
+ * Minimal subset of a Redis client used by `RedisCacheStorage`.
+ * Declared here so the published types do not depend on the `redis` package.
+ * Clients created with `createClient()` or `createCluster()` from `redis` match it.
+ */
+export interface RedisCacheClient {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, options?: { PX: number }): Promise<unknown>;
+  del(key: string): Promise<unknown>;
 }
