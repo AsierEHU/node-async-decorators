@@ -1,4 +1,10 @@
-import { AsyncFunction, Context, ContextParams, Key } from "../../common";
+import {
+  AsyncFunction,
+  Context,
+  ContextParams,
+  Key,
+  StorageResult,
+} from "../../common";
 import { TaskQueueRunner } from "./taskQueueRunner";
 
 export type ParallelOutput = unknown;
@@ -8,7 +14,7 @@ export interface TaskQueueRunnerStorage {
     key: Key,
     constructorParams: ConstructorParameters<typeof TaskQueueRunner>
   ): TaskQueueRunner;
-  get(key: Key): { value: TaskQueueRunner | undefined; found: boolean };
+  get(key: Key): StorageResult<TaskQueueRunner>;
   set(key: Key, value: TaskQueueRunner): void;
   delete(key: Key): void;
 }

@@ -1,4 +1,4 @@
-import { Key } from "../../common";
+import { Key, StorageResult } from "../../common";
 import { BatchOutput, BatchStorage } from "../business/interfaces";
 
 export class LocalBatchStorage implements BatchStorage {
@@ -8,7 +8,7 @@ export class LocalBatchStorage implements BatchStorage {
     this.storage = {};
   }
 
-  get(key: Key) {
+  get(key: Key): StorageResult<Promise<BatchOutput>> {
     if (!(key in this.storage)) return { value: undefined, found: false };
     return { value: this.storage[key], found: true };
   }

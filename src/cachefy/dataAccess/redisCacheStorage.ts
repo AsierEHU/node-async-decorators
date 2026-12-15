@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { serialize, deserialize } from "node:v8";
 import { CacheOutput, CacheStorage } from "../business/interfaces";
-import { Key } from "../../common";
+import { Key, StorageResult } from "../../common";
 
 /**
  * Minimal subset of a Redis client used by `RedisCacheStorage`.
@@ -33,7 +33,7 @@ export class RedisCacheStorage implements CacheStorage {
     this.spaceId = spaceId || randomUUID();
   }
 
-  async get(key: Key) {
+  async get(key: Key): Promise<StorageResult<CacheOutput>> {
     const value = await this.client.get(this.getSpacedKey(key));
     if (value === null) return { value: undefined, found: false };
     return {

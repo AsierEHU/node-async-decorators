@@ -168,7 +168,11 @@ batchfyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
   By default, this is the default configuration.
 
 ```ts
-import { BatchOptions } from "node-async-decorators";
+import {
+  BatchOptions,
+  BatchStorage,
+  LocalBatchStorage,
+} from "node-async-decorators";
 
 const defaultOptions: BatchOptions = {
   /**
@@ -286,7 +290,11 @@ cachefyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
   By default, this is the default configuration.
 
 ```ts
-import { CacheOptions } from "node-async-decorators";
+import {
+  CacheOptions,
+  CacheStorage,
+  LocalCacheStorage,
+} from "node-async-decorators";
 
 const defaultOptions: CacheOptions = {
   /**
@@ -479,7 +487,11 @@ parallelifyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myI
   By default, this is the default configuration.
 
 ```ts
-import { ParallelOptions } from "node-async-decorators";
+import {
+  ParallelOptions,
+  TaskQueueRunnerStorage,
+  LocalTaskQueueRunnerStorage,
+} from "node-async-decorators";
 
 const defaultOptions: ParallelOptions = {
   /**
@@ -524,6 +536,8 @@ const defaultOptions: ParallelOptions = {
 ## Utils
 
 Some utils derived from this library main functionalities.
+
+The utils keep the result types: `buildOnce` returns the type of the executed function, and `executeInParallel` / `executeInBatch` return the type of each task in order (like `Promise.all`).
 
 ### Execute once
 

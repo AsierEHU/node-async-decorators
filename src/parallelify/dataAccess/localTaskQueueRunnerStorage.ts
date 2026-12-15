@@ -1,7 +1,7 @@
 import { TaskQueueRunner } from "../business/taskQueueRunner";
 import { TaskQueueRunnerStorage } from "../business/interfaces";
 
-import { Key } from "../../common";
+import { Key, StorageResult } from "../../common";
 
 export class LocalTaskQueueRunnerStorage implements TaskQueueRunnerStorage {
   private readonly storage: Record<Key, TaskQueueRunner>;
@@ -14,16 +14,14 @@ export class LocalTaskQueueRunnerStorage implements TaskQueueRunnerStorage {
     key: Key,
     constructorParams: ConstructorParameters<typeof TaskQueueRunner>
   ) {
-    const { value, found } = this.get(key);
-    let ret = value;
-    if (!found) {
-      ret = new TaskQueueRunner(...constructorParams);
-      this.set(key, ret);
-    }
-    return ret as TaskQueueRunner;
+    const result = this.get(key);
+    if (result.found) return result.value;
+    const taskQueueRunner = new TaskQueueRunner(...constructorParams);
+    this.set(key, taskQueueRunner);
+    return taskQueueRunner;
   }
 
-  get(key: Key) {
+  get(key: Key): StorageResult<TaskQueueRunner> {
     if (!(key in this.storage)) return { value: undefined, found: false };
     return { value: this.storage[key], found: true };
   }

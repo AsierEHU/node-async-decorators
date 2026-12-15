@@ -13,3 +13,6 @@ export {
   BatchOptions,
   BatchOptionsRequired,
 };
+
+export { BatchStorage } from "./business/interfaces";
+export { LocalBatchStorage } from "./dataAccess/localBatchStorage";

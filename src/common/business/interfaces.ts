@@ -13,6 +13,12 @@ export type AsyncMethodKeys<T> = {
 
 export type Key = string;
 
+/**
+ * Result of a storage lookup: `value` is only present when `found` is true.
+ */
+export type StorageResult<V> =
+  { found: true; value: V } | { found: false; value?: undefined };
+
 export type BasicType = number | string | boolean | null;
 export type BasicArrayType = Array<BasicType>;
 
