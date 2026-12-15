@@ -21,14 +21,14 @@ npm ci
 
 ## Scripts
 
-| Script                     | What it does                                                    |
-| -------------------------- | --------------------------------------------------------------- |
-| `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).            |
-| `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.              |
-| `npm run format`           | Formats the code with Prettier.                                 |
-| `npm run test:unit`        | Runs the unit tests with coverage. No external services needed. |
-| `npm run test:integration` | Runs the integration tests. Needs a running Redis.              |
-| `npm test`                 | Runs unit and integration tests.                                |
+| Script                     | What it does                                                     |
+| -------------------------- | ---------------------------------------------------------------- |
+| `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).             |
+| `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.               |
+| `npm run format`           | Formats the code with Prettier.                                  |
+| `npm run test:unit`        | Runs the unit tests with coverage. No external services needed.  |
+| `npm run test:integration` | Runs the integration tests with coverage. Needs a running Redis. |
+| `npm test`                 | Runs unit and integration tests.                                 |
 
 ## Testing
 
@@ -40,7 +40,7 @@ npm run test:unit
 
 Unit tests collect coverage from `src/` and **fail if coverage drops below 100%** (see `coverageThreshold` in `jest.unit.config.js`). Every logic change must come with tests. The coverage report is written to `coverage/`.
 
-`RedisCacheStorage` is excluded from unit coverage: it is covered by the integration tests.
+`RedisCacheStorage` is excluded from unit coverage: it is covered by the integration tests, which collect coverage only from that file and also **fail if it drops below 100%** (see `jest.integration.config.js`). Their report is written to `coverage/integration/`.
 
 ### Integration tests (Redis)
 
