@@ -1,5 +1,6 @@
 import { cachefy } from "../../cachefy";
 import { BasicArrayType } from "../../common";
+import { ExecuteOnce } from "./interfaces";
 
 function buildOnceAdapter(
   asyncFunction: () => Promise<unknown>,
@@ -17,8 +18,5 @@ export function buildOnce() {
   return cachefy(buildOnceAdapter, {
     ttl: 0,
     context: (params) => params[1],
-  }) as <R>(
-    asyncFunction: () => Promise<R>,
-    context: BasicArrayType
-  ) => Promise<R>;
+  }) as ExecuteOnce;
 }
