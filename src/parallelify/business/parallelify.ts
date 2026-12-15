@@ -25,7 +25,13 @@ export function parallelify<T extends ParallelFunc>(
 
     return new Promise((resolve, reject) => {
       const task: Task = () => {
-        const promise = asyncFunc(...params);
+        let promise: Promise<unknown>;
+        try {
+          promise = asyncFunc(...params);
+        } catch (error) {
+          // A synchronous throw rejects this call instead of breaking the queue.
+          promise = Promise.reject(error);
+        }
         promise.then(resolve, reject);
         return promise;
       };

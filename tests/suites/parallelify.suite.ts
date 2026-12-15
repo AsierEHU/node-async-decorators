@@ -8,6 +8,7 @@ import {
   sampleObject,
   ParallelCounter,
   flushPromises,
+  wait,
 } from "../utils";
 
 /**
@@ -158,6 +159,44 @@ export const runParallelTestsSuite = (
       sampleObject.asyncSum(rn2),
       sampleObject.asyncSum(rn1),
     ]);
+    expect(parallelCounter.getParallelCount()).toBe(1);
+  });
+
+  test("Concurrency is respected when a task finishes while others are still running (same context)", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(
+      parallelCounter.wrapFunction((time: number) => wait(time)),
+      { contextKey: () => "test", concurrency: 2 }
+    );
+    const promises = [func(100), func(10)];
+    await wait(30); // the short task has finished, the long one is running
+    promises.push(func(50), func(50), func(50));
+    await Promise.all(promises);
+    expect(parallelCounter.getParallelCount()).toBe(2);
+  });
+
+  test("Synchronous errors of the original function reject the call and the queue goes on", async () => {
+    const error = new Error("sync error");
+    const throwingFunction = ((): Promise<number> => {
+      throw error;
+    }) as () => Promise<number>;
+    const spyedFunction = jest.fn(asyncSum);
+    const throwingFunc = parallelify(throwingFunction, {
+      contextKey: () => "test",
+    });
+    const func = parallelify(spyedFunction, { contextKey: () => "test" });
+    await expect(throwingFunc()).rejects.toThrow(error);
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
+      contextKey: () => "constructor",
+    });
+    await expect(
+      Promise.all([func(rn1, rn2), func(rn1, rn3)])
+    ).resolves.toEqual([rn1 + rn2, rn1 + rn3]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 

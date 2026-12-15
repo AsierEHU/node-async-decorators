@@ -178,6 +178,22 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(miss).toEqual(hit);
   });
 
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const cacheStorage = storageFactory();
+      const spyedFunction = jest.fn(asyncSum);
+      const func = cachefy(spyedFunction, {
+        storage: () => cacheStorage,
+        contextKey: () => key,
+      });
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      await flushPromises();
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      expect(spyedFunction).toHaveBeenCalledTimes(1);
+      await cacheStorage.delete(key);
+    }
+  });
+
   const storageError = new Error("storage error");
   const failingStorage = (method: "get" | "set") => () => {
     const storage = storageFactory();

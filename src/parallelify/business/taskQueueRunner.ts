@@ -22,20 +22,20 @@ export class TaskQueueRunner {
     this.runNextTasks();
   }
 
-  private async runNextTasks() {
+  private runNextTasks() {
     while (this.runningPromises < this.concurrency && this.taskQueue.length) {
       const task = this.taskQueue.shift() as Task;
-      const promise = task();
-      promise
+      this.runningPromises++;
+      task()
         .finally(() => {
           this.runningPromises--;
           if (this.taskQueue.length) this.runNextTasks();
-          else this.onFinished();
+          // Only when nothing is running: the runner can be discarded safely.
+          else if (this.runningPromises === 0) this.onFinished();
         })
         .catch(() => {
           return;
         });
-      this.runningPromises++;
     }
   }
 }

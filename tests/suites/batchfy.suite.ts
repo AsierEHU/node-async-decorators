@@ -111,6 +111,15 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const spyedFunction = jest.fn(asyncSum);
+      const func = batchfy(spyedFunction, { contextKey: () => key });
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      expect(spyedFunction).toHaveBeenCalledTimes(1);
+    }
+  });
+
   const storageError = new Error("storage error");
   const failingDeleteStorage = () => {
     const storage = storageFactory();

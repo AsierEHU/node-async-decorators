@@ -65,8 +65,6 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 - `tests/integration/`: tests that need external services (Redis).
 - `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `sampleObject`, `wait`...).
 
-Tip: `LocalCacheStorage` uses timers for the TTL, so prefer short TTLs in tests to avoid keeping Jest alive.
-
 ## Pull requests
 
 1. Fork the project.

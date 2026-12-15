@@ -4,11 +4,7 @@ import { TaskQueueRunnerStorage } from "../business/interfaces";
 import { Key, StorageResult } from "../../common";
 
 export class LocalTaskQueueRunnerStorage implements TaskQueueRunnerStorage {
-  private readonly storage: Record<Key, TaskQueueRunner>;
-
-  constructor() {
-    this.storage = {};
-  }
+  private readonly storage = new Map<Key, TaskQueueRunner>();
 
   getOrCreate(
     key: Key,
@@ -22,15 +18,16 @@ export class LocalTaskQueueRunnerStorage implements TaskQueueRunnerStorage {
   }
 
   get(key: Key): StorageResult<TaskQueueRunner> {
-    if (!(key in this.storage)) return { value: undefined, found: false };
-    return { value: this.storage[key], found: true };
+    const value = this.storage.get(key);
+    if (value === undefined) return { value: undefined, found: false };
+    return { value, found: true };
   }
 
   set(key: Key, value: TaskQueueRunner) {
-    this.storage[key] = value;
+    this.storage.set(key, value);
   }
 
   delete(key: Key) {
-    delete this.storage[key];
+    this.storage.delete(key);
   }
 }
