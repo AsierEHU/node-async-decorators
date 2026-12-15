@@ -50,11 +50,11 @@ describe("proxifyObject", () => {
 
   test("Replaces the method with the proxied one", async () => {
     const counter = new Counter();
-    proxifyObject(counter, "add", (method) => {
-      const add = method as unknown as Counter["add"];
-      return (async (n: number) =>
-        (await add(n)) * 2) as unknown as typeof method;
-    });
+    proxifyObject(
+      counter,
+      "add",
+      (method) => async (n) => (await method(n)) * 2
+    );
     expect(await counter.add(1)).toBe(22);
   });
 
@@ -69,7 +69,7 @@ describe("proxifyObject", () => {
   test("Only proxies the given instance, not the prototype", async () => {
     const proxied = new Counter();
     const other = new Counter();
-    proxifyObject(proxied, "add", <F>() => (async () => -1) as F);
+    proxifyObject(proxied, "add", () => async () => -1);
     expect(await proxied.add(1)).toBe(-1);
     expect(await other.add(1)).toBe(11);
   });

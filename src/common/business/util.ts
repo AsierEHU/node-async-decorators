@@ -19,14 +19,13 @@ export function configBuilder<T>(
   };
 }
 
-export function proxifyObject<T extends object>(
+export function proxifyObject<T extends object, K extends AsyncMethodKeys<T>>(
   target: T,
-  methodName: AsyncMethodKeys<T>,
-  proxy: <F extends AsyncFunction>(targetMethod: F) => F
+  methodName: K,
+  proxy: (targetMethod: T[K] & AsyncFunction) => T[K]
 ): void {
   const asyncFunc = target[methodName];
   if (typeof asyncFunc !== "function")
     throw new Error(`Function ${String(methodName)} not found in object`);
-  const proxyfiedFunction = proxy(asyncFunc.bind(target));
-  target[methodName] = proxyfiedFunction as T[AsyncMethodKeys<T>];
+  target[methodName] = proxy(asyncFunc.bind(target));
 }
