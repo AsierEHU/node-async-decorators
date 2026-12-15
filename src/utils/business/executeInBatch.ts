@@ -1,7 +1,8 @@
-export async function executeInBatch(
-  asyncFunctions: (() => Promise<unknown>)[],
-  batchSize: number
-) {
+import { AsyncTasksResults } from "./interfaces";
+
+export async function executeInBatch<
+  T extends readonly (() => Promise<unknown>)[] | [],
+>(asyncFunctions: T, batchSize: number): Promise<AsyncTasksResults<T>> {
   if (batchSize <= 0) throw new Error("batchSize must be a positive integer");
 
   const chunks = [];
@@ -10,7 +11,7 @@ export async function executeInBatch(
     chunks.push(chunk);
   }
 
-  const results = [];
+  const results: unknown[] = [];
   for (const chunk of chunks) {
     const chunkResults = await Promise.all(
       chunk.map((asyncFunction) => {
@@ -19,5 +20,5 @@ export async function executeInBatch(
     );
     results.push(...chunkResults);
   }
-  return results;
+  return results as AsyncTasksResults<T>;
 }

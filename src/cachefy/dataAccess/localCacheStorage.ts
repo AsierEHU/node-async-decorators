@@ -1,5 +1,5 @@
 import { CacheOutput, CacheStorage } from "../business/interfaces";
-import { Key } from "../../common";
+import { Key, StorageResult } from "../../common";
 
 /**
  * In-memory cache storage. Results are kept by reference (no serialization)
@@ -13,7 +13,7 @@ export class LocalCacheStorage implements CacheStorage {
     this.storage = {};
   }
 
-  async get(key: Key) {
+  async get(key: Key): Promise<StorageResult<CacheOutput>> {
     if (!(key in this.storage)) return { value: undefined, found: false };
     return { value: this.storage[key], found: true };
   }

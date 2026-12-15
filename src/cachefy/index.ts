@@ -15,6 +15,7 @@ export {
 };
 
 export { CacheStorage, Cacheable } from "./business/interfaces";
+export { LocalCacheStorage } from "./dataAccess/localCacheStorage";
 
 export {
   RedisCacheStorage,
