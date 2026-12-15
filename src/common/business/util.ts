@@ -1,9 +1,9 @@
 import { hasher } from "node-object-hash";
-import { Context, Key, AsyncFunction, AsyncMethodKeys } from "./interfaces";
+import { Key, AsyncFunction, AsyncMethodKeys } from "./interfaces";
 
 const hashSortCoerce = hasher({ coerce: false, sort: false });
 
-export function hash(context: Context): Key {
+export function hash(context: unknown): Key {
   const key = hashSortCoerce.hash(context);
   return key;
 }

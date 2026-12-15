@@ -1,10 +1,4 @@
-import {
-  AsyncFunction,
-  Context,
-  ContextParams,
-  Key,
-  StorageResult,
-} from "../../common";
+import { AsyncFunction, Key, StorageResult } from "../../common";
 
 export type CacheOutput = unknown;
 
@@ -74,11 +68,14 @@ export interface CacheStorage {
   set(key: Key, value: CacheOutput, ttl: number): Promise<void>;
   delete(key: Key): Promise<void>;
 }
-export interface CacheConfiguration {
+export interface CacheConfiguration<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> {
   storage(): CacheStorage;
   onError(error: unknown): void;
-  context(params: ContextParams): Context;
-  contextKey(context: Context): Key;
+  context(params: P): C;
+  contextKey(context: C): Key;
   /** Milliseconds until a cached result expires; 0 means it never expires. */
   ttl: number;
 }

@@ -1,8 +1,7 @@
 import {
   AsyncMethodKeys,
-  Context,
-  ContextParams,
   Key,
+  MethodParams,
   hash,
   configBuilder,
   proxifyObject,
@@ -15,9 +14,18 @@ import {
 } from "./business/interfaces";
 import { LocalTaskQueueRunnerStorage } from "./dataAccess/localTaskQueueRunnerStorage";
 
-export type ParallelOptions = Partial<ParallelConfiguration>;
-export type ParallelOptionsRequired = ParallelOptions &
-  Pick<ParallelConfiguration, "concurrency">;
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type ParallelOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<ParallelConfiguration<P, C>>;
+export type ParallelOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = ParallelOptions<P, C> & Pick<ParallelConfiguration, "concurrency">;
 
 const defaultParallelConfiguration: ParallelConfiguration = {
   concurrency: 1,
@@ -27,50 +35,66 @@ const defaultParallelConfiguration: ParallelConfiguration = {
   onError: (error: unknown) => {
     console.error(error);
   },
-  context: (params: ContextParams): Context => {
+  context: (params: unknown[]): unknown => {
     return params;
   },
-  contextKey: (context: Context): Key => {
+  contextKey: (context: unknown): Key => {
     return hash(context);
   },
 };
 
-export function parallelify<T extends ParallelFunc>(
+export function parallelify<T extends ParallelFunc, C = Parameters<T>>(
   asyncFunc: T,
-  options: ParallelOptionsRequired
-) {
-  const conf = configBuilder(options, defaultParallelConfiguration);
+  options: ParallelOptionsRequired<Parameters<T>, C>
+): T {
+  const conf = configBuilder<ParallelConfiguration>(
+    options,
+    defaultParallelConfiguration
+  );
   return baseParallelify(asyncFunc, conf);
 }
 
-export function parallelifyObject<T extends object>(
+export function parallelifyObject<
+  T extends object,
+  K extends AsyncMethodKeys<T>,
+  C = MethodParams<T, K>,
+>(
   target: T,
-  methodName: AsyncMethodKeys<T>,
-  options: ParallelOptionsRequired
+  methodName: K,
+  options: ParallelOptionsRequired<MethodParams<T, K>, C>
 ) {
+  const conf = configBuilder<ParallelConfiguration>(
+    options,
+    defaultParallelConfiguration
+  );
   return proxifyObject(target, methodName, (asyncFunc) => {
-    return parallelify(asyncFunc, options);
+    return baseParallelify(asyncFunc, conf);
   });
 }
 
 export function parallelWithDefaultOptions(options: ParallelOptionsRequired) {
   const defaultOptions = configBuilder(options, defaultParallelConfiguration);
 
-  function parallelify<T extends ParallelFunc>(
+  function parallelify<T extends ParallelFunc, C = Parameters<T>>(
     asyncFunc: T,
-    options?: ParallelOptions
-  ) {
-    const conf = configBuilder(options, defaultOptions);
+    options?: ParallelOptions<Parameters<T>, C>
+  ): T {
+    const conf = configBuilder<ParallelConfiguration>(options, defaultOptions);
     return baseParallelify(asyncFunc, conf);
   }
 
-  function parallelifyObject<T extends object>(
+  function parallelifyObject<
+    T extends object,
+    K extends AsyncMethodKeys<T>,
+    C = MethodParams<T, K>,
+  >(
     target: T,
-    methodName: AsyncMethodKeys<T>,
-    options?: ParallelOptions
+    methodName: K,
+    options?: ParallelOptions<MethodParams<T, K>, C>
   ) {
+    const conf = configBuilder<ParallelConfiguration>(options, defaultOptions);
     return proxifyObject(target, methodName, (asyncFunc) => {
-      return parallelify(asyncFunc, options);
+      return baseParallelify(asyncFunc, conf);
     });
   }
 

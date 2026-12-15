@@ -165,7 +165,24 @@ batchfyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
 ```
 
  <br/>
-  By default, this is the default configuration.
+When you pass options to a decorator, `context` receives the decorated function's parameters (typed), and `contextKey` receives whatever `context` returns (inferred):
+
+```ts
+const getUser = async (user: { id: number }, fresh: boolean) => {
+  /*...*/
+};
+
+const batchedGetUser = batchfy(getUser, {
+  context: ([user]) => user.id, // user: { id: number }
+  contextKey: (id) => id.toFixed(), // id: number
+});
+```
+
+The options given to `*WithDefaultOptions` are shared by every function, so there `context` receives `unknown[]`.
+
+<br/>
+
+By default, this is the default configuration.
 
 ```ts
 import {
@@ -192,14 +209,14 @@ const defaultOptions: BatchOptions = {
   /**
    * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
    */
-  context: (params: BatchInput): Context => {
+  context: (params: unknown[]): unknown => {
     return params;
   },
 
   /**
    * Predefined function to generate the unique request identifier.
    */
-  contextKey: (context: Context): Key => {
+  contextKey: (context: unknown): Key => {
     return hash(context);
   },
 };
@@ -320,14 +337,14 @@ const defaultOptions: CacheOptions = {
   /**
    * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
    */
-  context: (params: CacheInput): Context => {
+  context: (params: unknown[]): unknown => {
     return params;
   },
 
   /**
    * Predefined function to generate the unique request identifier.
    */
-  contextKey: (context: Context): Key => {
+  contextKey: (context: unknown): Key => {
     return hash(context);
   },
 };
@@ -516,14 +533,14 @@ const defaultOptions: ParallelOptions = {
   /**
    * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
    */
-  context: (params: ParallelInput): Context => {
+  context: (params: unknown[]): unknown => {
     return params;
   },
 
   /**
    * Predefined function to generate the unique request identifier.
    */
-  contextKey: (context: Context): Key => {
+  contextKey: (context: unknown): Key => {
     return hash(context);
   },
 };

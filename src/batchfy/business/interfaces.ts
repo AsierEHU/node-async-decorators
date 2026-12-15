@@ -1,10 +1,4 @@
-import {
-  Key,
-  Context,
-  ContextParams,
-  AsyncFunction,
-  StorageResult,
-} from "../../common/";
+import { Key, AsyncFunction, StorageResult } from "../../common/";
 
 export type BatchOutput = unknown;
 export interface BatchStorage {
@@ -12,10 +6,13 @@ export interface BatchStorage {
   set(key: Key, value: Promise<BatchOutput>): void;
   delete(key: Key): void;
 }
-export interface BatchConfiguration {
+export interface BatchConfiguration<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> {
   storage(): BatchStorage;
   onError(error: unknown): void;
-  context(params: ContextParams): Context;
-  contextKey(context: Context): Key;
+  context(params: P): C;
+  contextKey(context: C): Key;
 }
 export type BatchFunc = AsyncFunction;

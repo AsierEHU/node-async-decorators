@@ -1,8 +1,7 @@
 import {
   AsyncMethodKeys,
-  Context,
-  ContextParams,
   Key,
+  MethodParams,
   hash,
   configBuilder,
   proxifyObject,
@@ -15,8 +14,18 @@ import {
 import { batchfy as baseBatchfy } from "./business/batchfy";
 import { LocalBatchStorage } from "./dataAccess/localBatchStorage";
 
-export type BatchOptions = Partial<BatchConfiguration>;
-export type BatchOptionsRequired = BatchOptions;
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type BatchOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<BatchConfiguration<P, C>>;
+export type BatchOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = BatchOptions<P, C>;
 
 const defaultBatchConfiguration: BatchConfiguration = {
   storage: (): BatchStorage => {
@@ -25,47 +34,62 @@ const defaultBatchConfiguration: BatchConfiguration = {
   onError: (error: unknown) => {
     console.error(error);
   },
-  context: (params: ContextParams): Context => {
+  context: (params: unknown[]): unknown => {
     return params;
   },
-  contextKey: (context: Context): Key => {
+  contextKey: (context: unknown): Key => {
     return hash(context);
   },
 };
 
-export function batchfy<T extends BatchFunc>(
+export function batchfy<T extends BatchFunc, C = Parameters<T>>(
   asyncFunc: T,
-  options?: BatchOptionsRequired
-) {
-  const conf = configBuilder(options, defaultBatchConfiguration);
+  options?: BatchOptionsRequired<Parameters<T>, C>
+): T {
+  const conf = configBuilder<BatchConfiguration>(
+    options,
+    defaultBatchConfiguration
+  );
   return baseBatchfy(asyncFunc, conf);
 }
 
-export function batchfyObject<T extends object>(
+export function batchfyObject<
+  T extends object,
+  K extends AsyncMethodKeys<T>,
+  C = MethodParams<T, K>,
+>(
   target: T,
-  methodName: AsyncMethodKeys<T>,
-  options?: BatchOptionsRequired
+  methodName: K,
+  options?: BatchOptionsRequired<MethodParams<T, K>, C>
 ) {
+  const conf = configBuilder<BatchConfiguration>(
+    options,
+    defaultBatchConfiguration
+  );
   return proxifyObject(target, methodName, (asyncFunc) => {
-    return batchfy(asyncFunc, options);
+    return baseBatchfy(asyncFunc, conf);
   });
 }
 
 export function batchWithDefaultOptions(options: BatchOptionsRequired) {
   const defaultOptions = configBuilder(options, defaultBatchConfiguration);
 
-  function batchfy<T extends BatchFunc>(asyncFunc: T, options?: BatchOptions) {
-    const conf = configBuilder(options, defaultOptions);
+  function batchfy<T extends BatchFunc, C = Parameters<T>>(
+    asyncFunc: T,
+    options?: BatchOptions<Parameters<T>, C>
+  ): T {
+    const conf = configBuilder<BatchConfiguration>(options, defaultOptions);
     return baseBatchfy(asyncFunc, conf);
   }
 
-  function batchfyObject<T extends object>(
-    target: T,
-    methodName: AsyncMethodKeys<T>,
-    options?: BatchOptions
-  ) {
+  function batchfyObject<
+    T extends object,
+    K extends AsyncMethodKeys<T>,
+    C = MethodParams<T, K>,
+  >(target: T, methodName: K, options?: BatchOptions<MethodParams<T, K>, C>) {
+    const conf = configBuilder<BatchConfiguration>(options, defaultOptions);
     return proxifyObject(target, methodName, (asyncFunc) => {
-      return batchfy(asyncFunc, options);
+      return baseBatchfy(asyncFunc, conf);
     });
   }
 

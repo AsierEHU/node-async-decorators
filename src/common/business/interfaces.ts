@@ -23,11 +23,16 @@ export type BasicType = number | string | boolean | null;
 export type BasicArrayType = Array<BasicType>;
 
 /**
- * Params received by the `context` option and value passed to `contextKey`.
- * Still `any` so inline callbacks such as `(params) => params[0].id` keep
- * compiling; typing them per function needs typed options.
+ * Value returned by the `context` option and passed to `contextKey`.
+ * Each decorator infers it from the decorated function and its options.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ContextParams = any[];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Context = any;
+export type Context = unknown;
+
+/**
+ * Parameters of the method `K` of `T`.
+ */
+export type MethodParams<T, K extends keyof T> = T[K] extends (
+  ...params: infer P
+) => unknown
+  ? P
+  : never;
