@@ -1,7 +1,13 @@
-import { Context, Key, hash, configBuilder, proxifyObject } from "../common";
+import {
+  Context,
+  ContextParams,
+  Key,
+  hash,
+  configBuilder,
+  proxifyObject,
+} from "../common";
 import { cachefy as baseCachefy } from "./business/cachefy";
 import {
-  CacheInput,
   CacheFunc,
   CacheableFunc,
   CacheableMethodKeys,
@@ -21,7 +27,7 @@ const defaultCacheConfiguration: CacheConfiguration = {
   onError: (error: unknown) => {
     console.error(error);
   },
-  context: (params: CacheInput[]): Context => {
+  context: (params: ContextParams): Context => {
     return params;
   },
   contextKey: (context: Context): Key => {

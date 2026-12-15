@@ -37,7 +37,7 @@ export class RedisCacheStorage implements CacheStorage {
     const value = await this.client.get(this.getSpacedKey(key));
     if (value === null) return { value: undefined, found: false };
     return {
-      value: deserialize(Buffer.from(value, "base64")),
+      value: deserialize(Buffer.from(value, "base64")) as unknown,
       found: true,
     };
   }

@@ -1,8 +1,15 @@
-import { Context, Key, hash, configBuilder, proxifyObject } from "../common";
+import {
+  AsyncMethodKeys,
+  Context,
+  ContextParams,
+  Key,
+  hash,
+  configBuilder,
+  proxifyObject,
+} from "../common";
 import {
   BatchConfiguration,
   BatchFunc,
-  BatchInput,
   BatchStorage,
 } from "./business/interfaces";
 import { batchfy as baseBatchfy } from "./business/batchfy";
@@ -18,7 +25,7 @@ const defaultBatchConfiguration: BatchConfiguration = {
   onError: (error: unknown) => {
     console.error(error);
   },
-  context: (params: BatchInput[]): Context => {
+  context: (params: ContextParams): Context => {
     return params;
   },
   contextKey: (context: Context): Key => {
@@ -36,7 +43,7 @@ export function batchfy<T extends BatchFunc>(
 
 export function batchfyObject<T extends object>(
   target: T,
-  methodName: keyof T,
+  methodName: AsyncMethodKeys<T>,
   options?: BatchOptionsRequired
 ) {
   return proxifyObject(target, methodName, (asyncFunc) => {
@@ -54,7 +61,7 @@ export function batchWithDefaultOptions(options: BatchOptionsRequired) {
 
   function batchfyObject<T extends object>(
     target: T,
-    methodName: keyof T,
+    methodName: AsyncMethodKeys<T>,
     options?: BatchOptions
   ) {
     return proxifyObject(target, methodName, (asyncFunc) => {

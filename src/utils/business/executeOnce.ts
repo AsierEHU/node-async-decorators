@@ -1,8 +1,9 @@
 import { cachefy } from "../../cachefy";
-import { GenericAsyncFunction, BasicArrayType } from "../../common";
+import { BasicArrayType } from "../../common";
 
 function buildOnceAdapter(
-  asyncFunction: GenericAsyncFunction<void, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- typed result is pending (generic utils)
+  asyncFunction: () => Promise<any>,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   context: BasicArrayType
 ) {
