@@ -165,24 +165,7 @@ batchfyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
 ```
 
  <br/>
-When you pass options to a decorator, `context` receives the decorated function's parameters (typed), and `contextKey` receives whatever `context` returns (inferred):
-
-```ts
-const getUser = async (user: { id: number }, fresh: boolean) => {
-  /*...*/
-};
-
-const batchedGetUser = batchfy(getUser, {
-  context: ([user]) => user.id, // user: { id: number }
-  contextKey: (id) => id.toFixed(), // id: number
-});
-```
-
-The options given to `*WithDefaultOptions` are shared by every function, so there `context` receives `unknown[]`.
-
-<br/>
-
-By default, this is the default configuration.
+  By default, this is the default configuration.
 
 ```ts
 import {
