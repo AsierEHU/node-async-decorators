@@ -23,3 +23,16 @@ export interface ParallelConfiguration<
   concurrency: number;
 }
 export type Task = () => Promise<ParallelOutput>;
+
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type ParallelOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<ParallelConfiguration<P, C>>;
+export type ParallelOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = ParallelOptions<P, C> & Pick<ParallelConfiguration, "concurrency">;

@@ -8,24 +8,13 @@ import {
 } from "../common";
 import {
   BatchConfiguration,
+  BatchOptions,
+  BatchOptionsRequired,
   BatchFunc,
   BatchStorage,
 } from "./business/interfaces";
 import { batchfy as baseBatchfy } from "./business/batchfy";
 import { LocalBatchStorage } from "./dataAccess/localBatchStorage";
-
-/**
- * `P`: params received by `context`; `C`: context passed to `contextKey`.
- * Both are inferred from the decorated function and the given options.
- */
-export type BatchOptions<
-  P extends unknown[] = unknown[],
-  C = unknown,
-> = Partial<BatchConfiguration<P, C>>;
-export type BatchOptionsRequired<
-  P extends unknown[] = unknown[],
-  C = unknown,
-> = BatchOptions<P, C>;
 
 const defaultBatchConfiguration: BatchConfiguration = {
   storage: (): BatchStorage => {

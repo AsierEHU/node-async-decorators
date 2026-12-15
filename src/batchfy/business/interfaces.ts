@@ -16,3 +16,16 @@ export interface BatchConfiguration<
   contextKey(context: C): Key;
 }
 export type BatchFunc = AsyncFunction;
+
+/**
+ * `P`: params received by `context`; `C`: context passed to `contextKey`.
+ * Both are inferred from the decorated function and the given options.
+ */
+export type BatchOptions<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = Partial<BatchConfiguration<P, C>>;
+export type BatchOptionsRequired<
+  P extends unknown[] = unknown[],
+  C = unknown,
+> = BatchOptions<P, C>;

@@ -11,22 +11,11 @@ import {
   CacheableFunc,
   CacheableMethodKeys,
   CacheConfiguration,
+  CacheOptions,
+  CacheOptionsRequired,
   CacheStorage,
 } from "./business/interfaces";
 import { LocalCacheStorage } from "./dataAccess/localCacheStorage";
-
-/**
- * `P`: params received by `context`; `C`: context passed to `contextKey`.
- * Both are inferred from the decorated function and the given options.
- */
-export type CacheOptions<
-  P extends unknown[] = unknown[],
-  C = unknown,
-> = Partial<CacheConfiguration<P, C>>;
-export type CacheOptionsRequired<
-  P extends unknown[] = unknown[],
-  C = unknown,
-> = CacheOptions<P, C> & Pick<CacheConfiguration, "ttl">;
 
 const defaultCacheConfiguration: CacheConfiguration = {
   storage: (): CacheStorage => {

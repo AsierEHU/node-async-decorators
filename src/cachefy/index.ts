@@ -2,22 +2,17 @@ import {
   cachefy,
   cachefyObject,
   cacheWithDefaultOptions,
-  CacheOptions,
-  CacheOptionsRequired,
 } from "./cacheFactory";
 
+export { cachefy, cachefyObject, cacheWithDefaultOptions };
+
 export {
-  cachefy,
-  cachefyObject,
-  cacheWithDefaultOptions,
+  CacheStorage,
+  Cacheable,
   CacheOptions,
   CacheOptionsRequired,
-};
-
-export { CacheStorage, Cacheable } from "./business/interfaces";
+  RedisCacheClient,
+} from "./business/interfaces";
 export { LocalCacheStorage } from "./dataAccess/localCacheStorage";
 
-export {
-  RedisCacheStorage,
-  RedisCacheClient,
-} from "./dataAccess/redisCacheStorage";
+export { RedisCacheStorage } from "./dataAccess/redisCacheStorage";

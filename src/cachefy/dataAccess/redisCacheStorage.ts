@@ -1,18 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { serialize, deserialize } from "node:v8";
-import { CacheOutput, CacheStorage } from "../business/interfaces";
+import {
+  CacheOutput,
+  CacheStorage,
+  RedisCacheClient,
+} from "../business/interfaces";
 import { Key, StorageResult } from "../../common";
-
-/**
- * Minimal subset of a Redis client used by `RedisCacheStorage`.
- * Declared here so the published types do not depend on the `redis` package.
- * Clients created with `createClient()` or `createCluster()` from `redis` match it.
- */
-export interface RedisCacheClient {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string, options?: { PX: number }): Promise<unknown>;
-  del(key: string): Promise<unknown>;
-}
 
 /**
  * Redis cache storage. Values are serialized with `node:v8` (structured clone)

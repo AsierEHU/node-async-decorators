@@ -2,17 +2,13 @@ import {
   batchfy,
   batchfyObject,
   batchWithDefaultOptions,
-  BatchOptions,
-  BatchOptionsRequired,
 } from "./batchFactory";
 
+export { batchfy, batchfyObject, batchWithDefaultOptions };
+
 export {
-  batchfy,
-  batchfyObject,
-  batchWithDefaultOptions,
+  BatchStorage,
   BatchOptions,
   BatchOptionsRequired,
-};
-
-export { BatchStorage } from "./business/interfaces";
+} from "./business/interfaces";
 export { LocalBatchStorage } from "./dataAccess/localBatchStorage";
