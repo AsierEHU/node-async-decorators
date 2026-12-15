@@ -8,10 +8,21 @@ export type CacheOutput = unknown;
 export type CacheFunc = (...params: any[]) => Promise<unknown>;
 
 type CacheablePrimitive =
-  string | number | boolean | bigint | null | undefined | void;
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | undefined
+  | void;
 
 type CacheableLeaf =
-  CacheablePrimitive | Date | RegExp | Error | ArrayBuffer | ArrayBufferView;
+  | CacheablePrimitive
+  | Date
+  | RegExp
+  | Error
+  | ArrayBuffer
+  | ArrayBufferView;
 
 /**
  * Values every built-in storage can cache: the types supported by the V8
@@ -67,6 +78,7 @@ export type CacheableMethodKeys<T> = {
 
 export interface CacheStorage {
   get(key: Key): Promise<{ value: CacheOutput | undefined; found: boolean }>;
+  /** `ttl` in milliseconds; 0 (or less) means the value never expires. */
   set(key: Key, value: CacheOutput, ttl: number): Promise<void>;
   delete(key: Key): Promise<void>;
 }
@@ -75,5 +87,6 @@ export interface CacheConfiguration {
   onError(error: unknown): void;
   context(params: CacheInput[]): Context;
   contextKey(context: Context): Key;
+  /** Milliseconds until a cached result expires; 0 means it never expires. */
   ttl: number;
 }

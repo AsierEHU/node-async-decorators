@@ -6,6 +6,7 @@ import {
   asyncRejected,
   asyncUniqueNumber,
   sampleObject,
+  flushPromises,
 } from "../utils";
 
 /**
@@ -108,5 +109,64 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(await promise1).toBe(await promise2);
     expect(await promise2).toBe(await promise3);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  const storageError = new Error("storage error");
+  const failingDeleteStorage = () => {
+    const storage = storageFactory();
+    jest.spyOn(storage, "delete").mockImplementation(() => {
+      throw storageError;
+    });
+    return storage;
+  };
+
+  test("Default onError logs storage errors with console.error", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const func = batchfy(asyncSum, { storage: failingDeleteStorage });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(consoleError).toHaveBeenCalledWith(storageError);
+    consoleError.mockRestore();
+  });
+
+  test("Custom onError receives storage errors", async () => {
+    const onError = jest.fn();
+    const func = batchfy(asyncSum, { storage: failingDeleteStorage, onError });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(onError).toHaveBeenCalledWith(storageError);
+  });
+
+  test("Custom context is used to batch calls", async () => {
+    const spyedFunction = jest.fn(asyncSum);
+    const func = batchfy(spyedFunction, {
+      context: (params) => [params[0]],
+    });
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2]);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Custom contextKey is used to batch calls", async () => {
+    const spyedFunction = jest.fn(asyncSum);
+    const func = batchfy(spyedFunction, { contextKey: () => "same-key" });
+    await Promise.all([func(rn1, rn2), func(rn2, rn3)]);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("batchWithDefaultOptions applies its defaults and lets each call override them", async () => {
+    const onError = jest.fn();
+    const overrideOnError = jest.fn();
+    const { batchfy } = batchWithDefaultOptions({
+      storage: failingDeleteStorage,
+      onError,
+    });
+    await batchfy(asyncSum)(rn1, rn2);
+    await batchfy(asyncSum, { onError: overrideOnError })(rn1, rn2);
+    await flushPromises();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(overrideOnError).toHaveBeenCalledTimes(1);
   });
 };

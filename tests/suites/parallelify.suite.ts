@@ -7,6 +7,7 @@ import {
   asyncUniqueNumber,
   sampleObject,
   ParallelCounter,
+  flushPromises,
 } from "../utils";
 
 /**
@@ -158,5 +159,70 @@ export const runParallelTestsSuite = (
       sampleObject.asyncSum(rn1),
     ]);
     expect(parallelCounter.getParallelCount()).toBe(1);
+  });
+
+  const storageError = new Error("storage error");
+  const failingDeleteStorage = () => {
+    const storage = storageFactory();
+    jest.spyOn(storage, "delete").mockImplementation(() => {
+      throw storageError;
+    });
+    return storage;
+  };
+
+  test("Default onError logs storage errors with console.error", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const func = parallelify(asyncSum, { storage: failingDeleteStorage });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(consoleError).toHaveBeenCalledWith(storageError);
+    consoleError.mockRestore();
+  });
+
+  test("Custom onError receives storage errors", async () => {
+    const onError = jest.fn();
+    const func = parallelify(asyncSum, {
+      storage: failingDeleteStorage,
+      onError,
+    });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(onError).toHaveBeenCalledWith(storageError);
+  });
+
+  test("Custom context shares the queue between different params", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
+      context: () => [],
+    });
+    await Promise.all([func(rn1, rn2), func(rn1, rn3), func(rn2, rn3)]);
+    expect(parallelCounter.getParallelCount()).toBe(1);
+  });
+
+  test("parallelWithDefaultOptions applies its concurrency and lets each call override it", async () => {
+    const { parallelify } = parallelWithDefaultOptions({
+      concurrency: 1,
+      storage: storageFactory,
+    });
+    const defaultCounter = new ParallelCounter();
+    const overrideCounter = new ParallelCounter();
+    const defaultFunc = parallelify(defaultCounter.wrapFunction(asyncSum));
+    const overrideFunc = parallelify(overrideCounter.wrapFunction(asyncSum), {
+      concurrency: 3,
+    });
+    await Promise.all([
+      defaultFunc(1, 1),
+      defaultFunc(1, 1),
+      defaultFunc(1, 1),
+    ]);
+    await Promise.all([
+      overrideFunc(1, 1),
+      overrideFunc(1, 1),
+      overrideFunc(1, 1),
+    ]);
+    expect(defaultCounter.getParallelCount()).toBe(1);
+    expect(overrideCounter.getParallelCount()).toBe(3);
   });
 };

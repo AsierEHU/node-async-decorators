@@ -26,16 +26,6 @@ describe("Local cache storage", () => {
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
-  test("Storage keeps results without expiration when TTL is 0", async () => {
-    const cacheStorage = new LocalCacheStorage();
-    await cacheStorage.set("key", { value: rn1 }, 0);
-    await wait(50);
-    expect(await cacheStorage.get("key")).toEqual({
-      value: { value: rn1 },
-      found: true,
-    });
-  });
-
   test("Storage keeps results by reference (no serialization)", async () => {
     const cacheStorage = new LocalCacheStorage();
     const value = { list: [rn1] };

@@ -289,7 +289,8 @@ import { CacheOptions } from "node-async-decorators";
 
 const defaultOptions: CacheOptions = {
   /**
-   * Time in milliseconds until the result will be expired
+   * Time in milliseconds until the result will be expired.
+   * 0 means the result never expires.
    */
   ttl: 1000,
 
