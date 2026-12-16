@@ -198,6 +198,20 @@ export const runParallelTestsSuite = (
     ).rejects.toThrow(error);
   });
 
+  test("Synchronous storage errors reject the call", async () => {
+    const error = new Error("storage error");
+    const func = parallelify(asyncSum, {
+      storage: () => {
+        const storage = storageFactory();
+        jest.spyOn(storage, "getOrCreate").mockImplementation(() => {
+          throw error;
+        });
+        return storage;
+      },
+    });
+    await expect(func(rn1, rn2)).rejects.toThrow(error);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     const parallelCounter = new ParallelCounter();
     const func = parallelify(parallelCounter.wrapFunction(asyncSum), {

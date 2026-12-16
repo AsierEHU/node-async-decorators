@@ -132,6 +132,20 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     ).rejects.toThrow(error);
   });
 
+  test("Synchronous storage errors reject the call", async () => {
+    const error = new Error("storage error");
+    const func = batchfy(asyncSum, {
+      storage: () => {
+        const storage = storageFactory();
+        jest.spyOn(storage, "get").mockImplementation(() => {
+          throw error;
+        });
+        return storage;
+      },
+    });
+    await expect(func(rn1, rn2)).rejects.toThrow(error);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     for (const key of ["constructor", "toString", "__proto__"]) {
       const spyedFunction = jest.fn(asyncSum);
