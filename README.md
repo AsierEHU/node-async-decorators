@@ -92,7 +92,7 @@ npm install -S node-async-decorators
 
 ### Requirements
 
-- **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8.
+- **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8. Upgrading from 0.2.x? See [CHANGELOG.md](CHANGELOG.md#migrating-from-02x).
 - **TypeScript** is optional: the package ships compiled CommonJS with type declarations.
 - **[redis](https://www.npmjs.com/package/redis)** >= 6, only if you use `RedisCacheStorage` (see [Redis](#redis)). It is not a dependency of this library: install it yourself.
 

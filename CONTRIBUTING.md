@@ -72,8 +72,27 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 1. Fork the project.
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
 3. Make sure `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test:unit` and `npm run build` pass (and `npm run test:integration` if you touched the cache storages).
-4. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-5. Push to the branch (`git push origin feature/AmazingFeature`).
-6. Open a pull request. Point out any change that breaks the public API.
+4. Describe user-facing changes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+5. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+6. Push to the branch (`git push origin feature/AmazingFeature`).
+7. Open a pull request. Point out any change that breaks the public API.
 
 Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check and build, unit tests on Node.js 22, 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
+
+## Releasing
+
+Maintainers only. Versions follow [Semantic Versioning](https://semver.org/); while in `0.x`, breaking changes bump the minor version.
+
+1. In a pull request:
+   - Move the entries under `## [Unreleased]` in `CHANGELOG.md` to a new `## [x.y.z] - YYYY-MM-DD` section and update the compare links at the bottom.
+   - Run `npm version x.y.z --no-git-tag-version` to update `package.json` and `package-lock.json`.
+2. After merging, tag the merge commit on `master` and push the tag:
+
+   ```sh
+   git checkout master && git pull
+   git tag vx.y.z
+   git push origin vx.y.z
+   ```
+
+3. Publish to npm with `npm publish`. `prepublishOnly` runs a clean install, lint, type check, unit tests and build first.
+4. Create a GitHub release from the tag, using the `CHANGELOG.md` section as its notes.
