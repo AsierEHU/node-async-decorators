@@ -1,5 +1,17 @@
 import { AsyncTasksResults } from "./interfaces";
 
+/**
+ * Executes async tasks in consecutive batches of `batchSize` tasks.
+ *
+ * Every task of a batch starts at the same time, and the next batch starts when
+ * the whole batch has finished.
+ *
+ * @param asyncFunctions - The tasks, functions that return a promise.
+ * @param batchSize - Number of tasks in each batch. Must be greater than 0.
+ * @returns The results in the order of the tasks, like `Promise.all`. Rejects
+ *   with the first error.
+ * @see https://github.com/AsierEHU/node-async-decorators#execute-in-batch
+ */
 export async function executeInBatch<
   T extends readonly (() => Promise<unknown>)[] | [],
 >(asyncFunctions: T, batchSize: number): Promise<AsyncTasksResults<T>> {
