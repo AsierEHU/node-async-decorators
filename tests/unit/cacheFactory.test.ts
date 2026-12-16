@@ -5,10 +5,6 @@ import { SampleObject, wait } from "../utils";
 const CACHE_TTL = 300;
 
 describe("cachefy factory", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
   afterAll(() => wait(CACHE_TTL + 50));
 
   test("cachefyObject works with the default configuration", async () => {

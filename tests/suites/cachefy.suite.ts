@@ -4,7 +4,7 @@ import {
   asyncSum,
   asyncRejected,
   asyncUniqueNumber,
-  sampleObject,
+  SampleObject,
   wait,
   flushPromises,
   syncThrowing,
@@ -96,6 +96,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   });
 
   test("Proxy object with cache works -> Original function is only called once (for the same context) until the TTL has expired", async () => {
+    const sampleObject = new SampleObject();
     const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
     cachefyObject(sampleObject, "asyncSum");
     await Promise.all([
@@ -257,7 +258,6 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
     await flushPromises();
     expect(consoleError).toHaveBeenCalledWith(storageError);
-    consoleError.mockRestore();
   });
 
   test("Storage write errors are reported with onError and the result is not cached", async () => {

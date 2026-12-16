@@ -112,13 +112,15 @@ export function syncThrowing(
   throw new Error("sync error");
 }
 
+/**
+ * Create a new instance in each test: the *Object decorators modify it.
+ */
 export class SampleObject {
   private number = 3;
   async asyncSum(number: number) {
     return number + this.number;
   }
 }
-export const sampleObject = new SampleObject();
 
 /**
  * Factories

@@ -5,7 +5,7 @@ import {
   asyncSum,
   asyncRejected,
   asyncUniqueNumber,
-  sampleObject,
+  SampleObject,
   flushPromises,
   syncThrowing,
 } from "../utils";
@@ -83,6 +83,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
   });
 
   test("Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
+    const sampleObject = new SampleObject();
     const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
     batchfyObject(sampleObject, "asyncSum");
     const promise1 = sampleObject.asyncSum(rn1);
@@ -168,7 +169,6 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
     await flushPromises();
     expect(consoleError).toHaveBeenCalledWith(storageError);
-    consoleError.mockRestore();
   });
 
   test("Custom onError receives storage errors", async () => {
