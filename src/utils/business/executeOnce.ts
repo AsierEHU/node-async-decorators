@@ -11,8 +11,14 @@ function buildOnceAdapter(
 }
 
 /**
- * Returns a function that executes `asyncFunction` once per context and
- * returns its result. Results are kept in memory by reference.
+ * Returns a function that executes `asyncFunction` once per context and returns
+ * its result.
+ *
+ * Results are kept in memory by reference and are never removed, so the memory
+ * used grows with each new context. Create a new `buildOnce()` when the old
+ * results are no longer needed.
+ *
+ * @see https://github.com/AsierEHU/node-async-decorators#execute-once
  */
 export function buildOnce() {
   return cachefy(buildOnceAdapter, {
