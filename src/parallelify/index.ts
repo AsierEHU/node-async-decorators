@@ -6,10 +6,13 @@ import {
 
 export { parallelify, parallelifyObject, parallelWithDefaultOptions };
 
-export {
+export type {
   TaskQueueRunnerStorage,
+  ParallelFunc,
   ParallelOptions,
   ParallelOptionsRequired,
+  ParallelOutput,
+  Task,
 } from "./business/interfaces";
 export { TaskQueueRunner } from "./business/taskQueueRunner";
 export { LocalTaskQueueRunnerStorage } from "./dataAccess/localTaskQueueRunnerStorage";
