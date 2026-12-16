@@ -47,6 +47,7 @@
   <li><a href="#getting-started">Getting Started</a>
     <ul>
       <li><a href="#requirements">Requirements</a></li>
+      <li><a href="#good-to-know">Good to know</a></li>
     </ul>
   </li>
   <li><a href="#batchfy">Batchfy</a></li>
@@ -85,6 +86,13 @@ npm install -S node-async-decorators
 - **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8.
 - **TypeScript** is optional: the package ships compiled CommonJS with type declarations.
 - **[redis](https://www.npmjs.com/package/redis)** >= 6, only if you use `RedisCacheStorage` (see [Redis](#redis)). It is not a dependency of this library: install it yourself.
+
+### Good to know
+
+- **Context.** By default the params of each call are hashed to get its context. Objects, arrays, `Map` and `Set` are compared by content (the order of object keys matters), circular structures are supported, functions and symbols are compared by reference (the same function is the same context, two different closures are not), and `0` and `-0` are the same context.
+- **`this`.** Decorated functions forward `this`, so they also work as methods. `this` is not part of the context: a decorated function shared by several instances (for example, assigned on a prototype) shares its batches, cache and queues between them. Use `batchfyObject`, `cachefyObject` or `parallelifyObject` to decorate each instance separately.
+- **Shared storages.** Decorated functions that use the same storage instance (or `RedisCacheStorage` instances with the same `spaceId`) share results between them for the same context.
+- **Options are validated when decorating.** `concurrency` must be a positive integer or `Infinity`, and `ttl` a finite number. Options set to `undefined` keep their default value.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

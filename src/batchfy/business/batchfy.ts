@@ -7,7 +7,7 @@ export function batchfy<T extends BatchFunc>(
 ): T {
   const storage = conf.storage();
 
-  const batchfyedFunction = function (...params) {
+  const batchfyedFunction = function (this: unknown, ...params) {
     // Synchronous throws (function, context, contextKey, storage) reject the call.
     return callAsync(() => {
       const key = conf.contextKey(conf.context(params));
@@ -15,7 +15,8 @@ export function batchfy<T extends BatchFunc>(
       const { value, found } = storage.get(key);
       if (found) return value;
 
-      const promise = asyncFunc(...params);
+      // Forwards `this`, so it also works as a method.
+      const promise = asyncFunc.apply(this, params);
       storage.set(key, promise);
       promise
         .finally(() => {

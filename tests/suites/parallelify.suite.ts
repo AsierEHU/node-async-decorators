@@ -186,6 +186,35 @@ export const runParallelTestsSuite = (
     await expect(func(rn1, rn2)).rejects.toThrow(error);
   });
 
+  test("Keeps `this` when the decorated function is used as a method", async () => {
+    const object = {
+      number: rn1,
+      getNumber: parallelify(async function (this: { number: number }) {
+        return this.number;
+      }),
+    };
+    await expect(object.getNumber()).resolves.toBe(rn1);
+  });
+
+  test("Invalid concurrency values throw when decorating", () => {
+    for (const concurrency of [0, -1, 1.5, NaN]) {
+      expect(() => parallelify(asyncSum, { concurrency })).toThrow(
+        "concurrency"
+      );
+    }
+    expect(() =>
+      parallelify(asyncSum, { concurrency: Infinity })
+    ).not.toThrow();
+  });
+
+  test("Options set to undefined keep the default values", async () => {
+    const func = parallelify(asyncSum, {
+      concurrency: undefined,
+      storage: undefined,
+    });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     const parallelCounter = new ParallelCounter();
     const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
