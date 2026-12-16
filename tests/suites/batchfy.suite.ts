@@ -127,6 +127,21 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(func(rn1, rn2)).rejects.toThrow(error);
   });
 
+  test("Keeps `this` when the decorated function is used as a method", async () => {
+    const object = {
+      number: rn1,
+      getNumber: batchfy(async function (this: { number: number }) {
+        return this.number;
+      }),
+    };
+    await expect(object.getNumber()).resolves.toBe(rn1);
+  });
+
+  test("Options set to undefined keep the default values", async () => {
+    const func = batchfy(asyncSum, { storage: undefined, onError: undefined });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     for (const key of ["constructor", "toString", "__proto__"]) {
       const spyedFunction = jest.fn(asyncSum);

@@ -205,6 +205,27 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
+  test("Keeps `this` when the decorated function is used as a method", async () => {
+    const object = {
+      number: rn1,
+      getNumber: cachefy(async function (this: { number: number }) {
+        return this.number;
+      }),
+    };
+    await expect(object.getNumber()).resolves.toBe(rn1);
+  });
+
+  test("Invalid ttl values throw when decorating", () => {
+    for (const ttl of [NaN, Infinity, -Infinity]) {
+      expect(() => cachefy(asyncSum, { ttl })).toThrow("ttl");
+    }
+  });
+
+  test("Options set to undefined keep the default values", async () => {
+    const func = cachefy(asyncSum, { ttl: undefined, storage: undefined });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     for (const key of ["constructor", "toString", "__proto__"]) {
       const cacheStorage = storageFactory();

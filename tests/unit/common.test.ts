@@ -46,6 +46,25 @@ describe("hash", () => {
     expect(hash([viaMap])).not.toBe(hash([viaSet]));
   });
 
+  test("Identifies functions by reference, not by source code", () => {
+    const build = (value: number) => () => value;
+    const fn = build(1);
+    expect(hash([fn])).toBe(hash([fn]));
+    expect(hash([build(1)])).not.toBe(hash([build(2)]));
+    expect(hash([{ callback: fn }])).toBe(hash([{ callback: fn }]));
+    expect(hash([new Map([["callback", fn]])])).not.toBe(
+      hash([new Map([["callback", build(1)]])])
+    );
+  });
+
+  test("Identifies symbols by reference, not by description", () => {
+    const symbol = Symbol("a");
+    expect(hash([symbol])).toBe(hash([symbol]));
+    expect(hash([Symbol("a")])).not.toBe(hash([Symbol("a")]));
+    expect(hash([Symbol.for("a")])).toBe(hash([Symbol.for("a")]));
+    expect(hash([Symbol.for("a")])).not.toBe(hash([symbol]));
+  });
+
   test("Shared (non-circular) references are not treated as circular", () => {
     const shared = { a: 1 };
     expect(hash([shared, shared])).toBe(hash([{ a: 1 }, { a: 1 }]));
@@ -61,6 +80,14 @@ describe("configBuilder", () => {
 
   test("Overrides only the given options and keeps the rest", () => {
     expect(configBuilder({ b: "custom" }, defaults)).toEqual({
+      a: 1,
+      b: "custom",
+      c: true,
+    });
+  });
+
+  test("Ignores options set to undefined", () => {
+    expect(configBuilder({ a: undefined, b: "custom" }, defaults)).toEqual({
       a: 1,
       b: "custom",
       c: true,

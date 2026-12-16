@@ -5,9 +5,11 @@ export function cachefy<T extends CacheFunc>(
   asyncFunc: T,
   conf: CacheConfiguration
 ): T {
+  if (!Number.isFinite(conf.ttl))
+    throw new Error("ttl must be a finite number of milliseconds");
   const cacheStorage = conf.storage();
 
-  const cachefyedFunction = async function (...params) {
+  const cachefyedFunction = async function (this: unknown, ...params) {
     const context = conf.context(params);
     const key = conf.contextKey(context);
 
@@ -19,7 +21,8 @@ export function cachefy<T extends CacheFunc>(
       conf.onError(error);
     }
 
-    const promise = asyncFunc(...params);
+    // Forwards `this`, so it also works as a method.
+    const promise = asyncFunc.apply(this, params);
     promise
       .then(async (value) => {
         try {

@@ -115,6 +115,12 @@ describe("Execute in parallel Test", () => {
     ]);
   });
 
+  test("An invalid concurrency rejects instead of hanging", async () => {
+    await expect(executeInParallel([() => asyncSum(1, 2)], 0)).rejects.toThrow(
+      "concurrency"
+    );
+  });
+
   test("A task that throws synchronously rejects and does not hang", async () => {
     await expect(
       executeInParallel([() => syncThrowing(1, 2), () => asyncSum(1, 2)], 1)

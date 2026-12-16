@@ -49,6 +49,7 @@
       <li><a href="#requirements">Requirements</a></li>
     </ul>
   </li>
+  <li><a href="#common-to-all-decorators">Common to all decorators</a></li>
   <li><a href="#batchfy">Batchfy</a></li>
   <li><a href="#cachefy">Cachefy</a></li>
     <ul>
@@ -85,6 +86,44 @@ npm install -S node-async-decorators
 - **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8.
 - **TypeScript** is optional: the package ships compiled CommonJS with type declarations.
 - **[redis](https://www.npmjs.com/package/redis)** >= 6, only if you use `RedisCacheStorage` (see [Redis](#redis)). It is not a dependency of this library: install it yourself.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- COMMON -->
+
+## Common to all decorators
+
+This applies to `batchfy`, `cachefy` and `parallelify`, and to their `*Object` and `*WithDefaultOptions` variants. Each decorator's section only describes what is specific to it.
+
+### Common options
+
+| Option       | Default                                       | Description                                                                            |
+| ------------ | --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `storage`    | `() => new Local*Storage()` (in memory)       | Factory that creates the storage of each decorated function.                           |
+| `onError`    | `(error) => console.error(error)`             | Receives storage errors, which never reach the caller.                                 |
+| `context`    | `(params) => params`                          | Builds the context of a call from its params. Calls with the same context are grouped. |
+| `contextKey` | Hash of the context (see [Context](#context)) | Turns the context into the key used in the storage.                                    |
+
+Options are validated when decorating: an invalid value throws an error. Options set to `undefined` keep their default value.
+
+### Context
+
+By default the params of each call are hashed to get its context:
+
+- Objects, arrays, `Map` and `Set` are compared by content (the order of object keys matters).
+- Circular structures are supported.
+- Functions and symbols are compared by reference: the same function is the same context, two different closures are not.
+- `0` and `-0` are the same context.
+
+### Decorating object methods
+
+`batchfyObject`, `cachefyObject` and `parallelifyObject` replace the method of the given instance (they modify it) and only accept the name of an async method (TypeScript rejects other keys). Each instance gets its own storage.
+
+Decorated functions forward `this`, so they also work when assigned as methods. `this` is not part of the context: a decorated function shared by several instances (for example, assigned on a prototype) shares its batches, cache and queues between them. Use the `*Object` variants to decorate each instance separately.
+
+### Shared storages
+
+Decorated functions that use the same storage instance (or `RedisCacheStorage` instances with the same `spaceId`) share results for the same context, even if they are different functions.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -130,7 +169,6 @@ batchSum(3, 5).then((result) => {
 ### Usage
 
 Use batchfy directly with the default configuration.
-`batchfyObject` only accepts the name of an async method of the object (TypeScript rejects other keys).
 
 ```ts
 import { batchfy, batchfyObject } from "node-async-decorators";
@@ -165,45 +203,8 @@ batchfyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
 ```
 
  <br/>
-  By default, this is the default configuration.
 
-```ts
-import {
-  BatchOptions,
-  BatchStorage,
-  LocalBatchStorage,
-} from "node-async-decorators";
-
-const defaultOptions: BatchOptions = {
-  /**
-   * Promises' storage.
-   */
-  storage: (): BatchStorage => {
-    return new LocalBatchStorage();
-  },
-
-  /**
-   * In case of an error couldn't be raised, this is the handler.
-   */
-  onError: (error: unknown) => {
-    console.error(error);
-  },
-
-  /**
-   * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
-   */
-  context: (params: unknown[]): unknown => {
-    return params;
-  },
-
-  /**
-   * Predefined function to generate the unique request identifier.
-   */
-  contextKey: (context: unknown): Key => {
-    return hash(context);
-  },
-};
-```
+Batchfy has no options of its own: see [Common options](#common-options).
 
 <!-- _For more examples, please refer to the [Documentation](https://example.com)_ -->
 
@@ -287,51 +288,12 @@ cachefyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInsta
 ```
 
  <br/>
-  By default, this is the default configuration.
 
-```ts
-import {
-  CacheOptions,
-  CacheStorage,
-  LocalCacheStorage,
-} from "node-async-decorators";
+Besides the [common options](#common-options), cachefy has:
 
-const defaultOptions: CacheOptions = {
-  /**
-   * Time in milliseconds until the result will be expired.
-   * 0 means the result never expires.
-   */
-  ttl: 1000,
-
-  /**
-   * Promises' storage.
-   */
-  storage: (): CacheStorage => {
-    return new LocalCacheStorage();
-  },
-
-  /**
-   * In case of an error couldn't be raised, this is the handler.
-   */
-  onError: (error: unknown) => {
-    console.error(error);
-  },
-
-  /**
-   * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
-   */
-  context: (params: unknown[]): unknown => {
-    return params;
-  },
-
-  /**
-   * Predefined function to generate the unique request identifier.
-   */
-  contextKey: (context: unknown): Key => {
-    return hash(context);
-  },
-};
-```
+| Option | Default | Description                                                                                                                                                                    |
+| ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ttl`  | `1000`  | Milliseconds until a cached result expires; 0 (or less) means it never expires. Must be a finite number. Required by `cachefy`, `cachefyObject` and `cacheWithDefaultOptions`. |
 
 <br/>
 
@@ -356,7 +318,7 @@ Redis adapter tested with https://www.npmjs.com/package/redis version 6.
 `redis` is not a dependency of this library: install it yourself. `RedisCacheStorage` accepts any client matching the exported `RedisCacheClient` interface (`get`, `set` with `PX` option and `del`), such as the ones returned by `createClient()` or `createCluster()`.
 Will use a redis DB to store the cached results.
 Values are stored as base64 strings using the format described in [Cacheable values](#cacheable-values). The format depends on the Node.js (V8) version: avoid sharing a cache space between processes running different Node.js versions.
-As redis is a shared DB, by default the `RedisCacheStorage` object will create a unique space identifier to isolate the decorated function/object. You can use your custom space id to share cache stored results between multiple functions/instances.
+As redis is a shared DB, by default the `RedisCacheStorage` object will create a unique space identifier to isolate the decorated function/object. You can use your custom space id to share cache stored results between multiple functions/instances (see [Shared storages](#shared-storages)).
 
 <br/>
 
@@ -440,7 +402,6 @@ parallelSum(3, 5).then((result) => {
 ### Usage
 
 Use parallelify directly with the default configuration.
-`parallelifyObject` only accepts the name of an async method of the object (TypeScript rejects other keys).
 
 ```ts
 import { parallelify, parallelifyObject } from "node-async-decorators";
@@ -484,50 +445,12 @@ parallelifyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myI
 ```
 
  <br/>
-  By default, this is the default configuration.
 
-```ts
-import {
-  ParallelOptions,
-  TaskQueueRunnerStorage,
-  LocalTaskQueueRunnerStorage,
-} from "node-async-decorators";
+Besides the [common options](#common-options), parallelify has:
 
-const defaultOptions: ParallelOptions = {
-  /**
-   * Number of parallel executions for the same context
-   */
-  concurrency: 1,
-
-  /**
-   * Promises' storage.
-   */
-  storage: (): TaskQueueRunnerStorage => {
-    return new LocalTaskQueueRunnerStorage();
-  },
-
-  /**
-   * In case of an error couldn't be raised, this is the handler.
-   */
-  onError: (error: unknown) => {
-    console.error(error);
-  },
-
-  /**
-   * By default, all the parameters inputed in the original async function will be taken to identify a unique resquest.
-   */
-  context: (params: unknown[]): unknown => {
-    return params;
-  },
-
-  /**
-   * Predefined function to generate the unique request identifier.
-   */
-  contextKey: (context: unknown): Key => {
-    return hash(context);
-  },
-};
-```
+| Option        | Default | Description                                                                                                                                                                               |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `concurrency` | `1`     | Maximum number of calls running at the same time for the same context. A positive integer or `Infinity`. Required by `parallelify`, `parallelifyObject` and `parallelWithDefaultOptions`. |
 
 <!-- _For more examples, please refer to the [Documentation](https://example.com)_ -->
 
