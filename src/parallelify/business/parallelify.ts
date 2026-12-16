@@ -1,3 +1,4 @@
+import { Key, callAsync } from "../../common";
 import { ParallelFunc, ParallelConfiguration, Task } from "./interfaces";
 
 export function parallelify<T extends ParallelFunc>(
@@ -7,8 +8,12 @@ export function parallelify<T extends ParallelFunc>(
   const storage = conf.storage();
 
   return function (...params) {
-    const context = conf.context(params);
-    const key = conf.contextKey(context);
+    let key: Key;
+    try {
+      key = conf.contextKey(conf.context(params));
+    } catch (error) {
+      return Promise.reject(error);
+    }
 
     const taskRunner = storage.getOrCreate(key, [
       {
@@ -25,13 +30,8 @@ export function parallelify<T extends ParallelFunc>(
 
     return new Promise((resolve, reject) => {
       const task: Task = () => {
-        let promise: Promise<unknown>;
-        try {
-          promise = asyncFunc(...params);
-        } catch (error) {
-          // A synchronous throw rejects this call instead of breaking the queue.
-          promise = Promise.reject(error);
-        }
+        // A synchronous throw rejects this call instead of breaking the queue.
+        const promise = callAsync(() => asyncFunc(...params));
         promise.then(resolve, reject);
         return promise;
       };

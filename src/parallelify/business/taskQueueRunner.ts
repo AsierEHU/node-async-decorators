@@ -1,3 +1,4 @@
+import { callAsync } from "../../common";
 import { Task } from "./interfaces";
 
 export class TaskQueueRunner {
@@ -26,7 +27,7 @@ export class TaskQueueRunner {
     while (this.runningPromises < this.concurrency && this.taskQueue.length) {
       const task = this.taskQueue.shift() as Task;
       this.runningPromises++;
-      task()
+      callAsync(task)
         .finally(() => {
           this.runningPromises--;
           if (this.taskQueue.length) this.runNextTasks();

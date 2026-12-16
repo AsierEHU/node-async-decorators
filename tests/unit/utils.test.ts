@@ -4,6 +4,7 @@ import {
   asyncSum,
   asyncRejected,
   ParallelCounter,
+  syncThrowing,
 } from "../utils";
 
 describe("Execute once Test", () => {
@@ -161,5 +162,25 @@ describe("Execute in batch Test", () => {
       error = e;
     }
     expect(error).not.toBe(null);
+  });
+});
+
+describe("Synchronous errors in utils", () => {
+  const syncTask = () => syncThrowing(1, 2);
+
+  test("buildOnce rejects and runs the next call again", async () => {
+    const once = buildOnce();
+    await expect(once(syncTask, ["context"])).rejects.toThrow("sync error");
+    await expect(once(() => asyncSum(1, 2), ["context"])).resolves.toBe(3);
+  });
+
+  test("executeInParallel rejects and does not hang", async () => {
+    await expect(
+      executeInParallel([syncTask, () => asyncSum(1, 2)], 1)
+    ).rejects.toThrow("sync error");
+  });
+
+  test("executeInBatch rejects", async () => {
+    await expect(executeInBatch([syncTask], 1)).rejects.toThrow("sync error");
   });
 });

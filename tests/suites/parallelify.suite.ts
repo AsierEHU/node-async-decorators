@@ -9,6 +9,7 @@ import {
   ParallelCounter,
   flushPromises,
   wait,
+  syncThrowing,
 } from "../utils";
 
 /**
@@ -176,17 +177,25 @@ export const runParallelTestsSuite = (
   });
 
   test("Synchronous errors of the original function reject the call and the queue goes on", async () => {
-    const error = new Error("sync error");
-    const throwingFunction = ((): Promise<number> => {
-      throw error;
-    }) as () => Promise<number>;
-    const spyedFunction = jest.fn(asyncSum);
-    const throwingFunc = parallelify(throwingFunction, {
+    const throwingFunc = parallelify(syncThrowing, {
       contextKey: () => "test",
     });
-    const func = parallelify(spyedFunction, { contextKey: () => "test" });
-    await expect(throwingFunc()).rejects.toThrow(error);
+    const func = parallelify(asyncSum, { contextKey: () => "test" });
+    await expect(throwingFunc(rn1, rn2)).rejects.toThrow("sync error");
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
+  test("Errors thrown by context or contextKey reject the call", async () => {
+    const error = new Error("context error");
+    const throwing = () => {
+      throw error;
+    };
+    await expect(
+      parallelify(asyncSum, { context: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+    await expect(
+      parallelify(asyncSum, { contextKey: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
   });
 
   test("Context keys named like Object.prototype properties work as any other key", async () => {
