@@ -26,47 +26,21 @@ export const runParallelTestsSuite = (
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("Parallelifyed function returns expected right results", async () => {
-    const resultReal = await asyncSum(rn1, rn2);
-    const func = parallelify(asyncSum);
-    const resultBatched = await func(rn1, rn2);
-    expect(resultBatched).toEqual(resultReal);
-  });
-
-  test("Parallelifyed function returns expected exception results", async () => {
-    expect.assertions(1);
-    const parallelifyedFunc = parallelify(asyncRejected);
-    try {
-      await asyncRejected(rn1, rn2);
-    } catch (e: unknown) {
-      if (e instanceof Error)
-        await expect(parallelifyedFunc(rn1, rn2)).rejects.toThrow(e);
-    }
-  });
-
-  test("Original function has been called as many times as the elements in the queue when the queue is finished", async () => {
+  test("Every call runs the original function with its own params", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = parallelify(spyedFunction);
-    await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
+    const results = await Promise.all([
+      func(rn1, rn2),
+      func(rn1, rn2),
+      func(rn1, rn3),
+    ]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2, rn1 + rn3]);
     expect(spyedFunction).toHaveBeenCalledTimes(3);
   });
 
-  test("Parallelified function returns the same result after the queue process finished in every call (for the same context)", async () => {
-    const spyedFunction = jest.fn(asyncSum);
-    const func = parallelify(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn2);
-    const promise3 = func(rn1, rn2);
-    expect(await promise1).toBe(await promise2);
-    expect(await promise2).toBe(await promise3);
-  });
-
-  test("Parallelified function returns different result after the queue process finished in every call (for different context)", async () => {
-    const spyedFunction = jest.fn(asyncSum);
-    const func = parallelify(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn3);
-    expect(await promise1).not.toBe(await promise2);
+  test("Rejections are returned to their call", async () => {
+    const func = parallelify(asyncRejected);
+    await expect(func(rn1, rn2)).rejects.toThrow("expected error");
   });
 
   test("Without params' functions use the same context by default", async () => {

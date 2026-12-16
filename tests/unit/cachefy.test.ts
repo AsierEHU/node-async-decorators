@@ -16,13 +16,13 @@ describe("Local cache storage", () => {
     const cacheStorage = new LocalCacheStorage();
     const spyedFunc = jest.spyOn(cacheStorage, "delete");
     const func = cachefy(asyncSum, {
-      ttl: 1000,
+      ttl: 200,
       storage: () => {
         return cacheStorage;
       },
     });
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    await wait(2000);
+    await wait(300);
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
