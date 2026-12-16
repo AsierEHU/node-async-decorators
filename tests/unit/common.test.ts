@@ -122,6 +122,7 @@ describe("proxifyObject", () => {
   test("Keeps `this` bound to the original object", async () => {
     const counter = new Counter();
     proxifyObject(counter, "add", (method) => method);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const { add } = counter;
     counter.base = 100;
     expect(await add(1)).toBe(101);

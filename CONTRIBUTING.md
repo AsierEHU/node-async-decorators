@@ -25,7 +25,9 @@ npm ci
 | -------------------------- | ---------------------------------------------------------------- |
 | `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).             |
 | `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.               |
+| `npm run typecheck`        | Type-checks `src/` and `tests/` without emitting files.          |
 | `npm run format`           | Formats the code with Prettier.                                  |
+| `npm run format:check`     | Checks the formatting without changing files.                    |
 | `npm run test:unit`        | Runs the unit tests with coverage. No external services needed.  |
 | `npm run test:integration` | Runs the integration tests with coverage. Needs a running Redis. |
 | `npm test`                 | Runs unit and integration tests.                                 |
@@ -69,7 +71,7 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 
 1. Fork the project.
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Make sure `npm run lint`, `npm run test:unit` and `npm run build` pass (and `npm run test:integration` if you touched the cache storages).
+3. Make sure `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test:unit` and `npm run build` pass (and `npm run test:integration` if you touched the cache storages).
 4. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
 5. Push to the branch (`git push origin feature/AmazingFeature`).
 6. Open a pull request. Point out any change that breaks the public API.
