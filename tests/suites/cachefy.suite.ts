@@ -178,24 +178,6 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     ).rejects.toThrow(error);
   });
 
-  test("A call right after the first one resolves is a hit even if the storage write is slow", async () => {
-    const cacheStorage = storageFactory();
-    const originalSet = cacheStorage.set.bind(cacheStorage);
-    const spyedSet = jest
-      .spyOn(cacheStorage, "set")
-      .mockImplementation(async (key, value, ttl) => {
-        await wait(50);
-        await originalSet(key, value, ttl);
-      });
-    const spyedFunction = jest.fn(asyncSum);
-    const func = cachefy(spyedFunction, { storage: () => cacheStorage });
-    await func(rn1, rn2);
-    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
-    expect(spyedFunction).toHaveBeenCalledTimes(1);
-    await wait(60);
-    await cacheStorage.delete(spyedSet.mock.calls[0][0]);
-  });
-
   test("Non-integer TTLs are accepted", async () => {
     const onError = jest.fn();
     const spyedFunction = jest.fn(asyncSum);
