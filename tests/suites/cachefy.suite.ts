@@ -314,7 +314,8 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
     // Entries without expiration must be removed by hand.
-    await cacheStorage.delete(spyedSet.mock.calls[0][0]);
+    const [key] = spyedSet.mock.calls[0] ?? [];
+    if (key !== undefined) await cacheStorage.delete(key);
   });
 
   test("cacheWithDefaultOptions applies its ttl and lets each call override it", async () => {

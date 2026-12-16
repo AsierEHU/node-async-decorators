@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "es2018",
+    "target": "es2022",
     "module": "commonjs",
     "declaration": true,
     "outDir": "dist",
@@ -9,7 +9,11 @@
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "rootDir": "src"
+    "rootDir": "src",
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]
 }

@@ -6,11 +6,15 @@ import {
 
 export { cachefy, cachefyObject, cacheWithDefaultOptions };
 
-export {
+export type {
   CacheStorage,
   Cacheable,
+  CacheableFunc,
+  CacheableMethodKeys,
+  CacheFunc,
   CacheOptions,
   CacheOptionsRequired,
+  CacheOutput,
   RedisCacheClient,
 } from "./business/interfaces";
 export { LocalCacheStorage } from "./dataAccess/localCacheStorage";

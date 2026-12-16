@@ -2,4 +2,12 @@ export * from "./cachefy";
 export * from "./batchfy";
 export * from "./parallelify";
 export * from "./utils";
-export { StorageResult, Key } from "./common";
+export type {
+  AsyncFunction,
+  AsyncMethodKeys,
+  BasicArrayType,
+  BasicType,
+  Key,
+  MethodParams,
+  StorageResult,
+} from "./common";

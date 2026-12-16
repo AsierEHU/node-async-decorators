@@ -6,9 +6,11 @@ import {
 
 export { batchfy, batchfyObject, batchWithDefaultOptions };
 
-export {
+export type {
   BatchStorage,
+  BatchFunc,
   BatchOptions,
   BatchOptionsRequired,
+  BatchOutput,
 } from "./business/interfaces";
 export { LocalBatchStorage } from "./dataAccess/localBatchStorage";
