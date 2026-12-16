@@ -3,12 +3,14 @@
   "version": "0.3.0",
   "description": "Async decorators for batching, caching, or concurrency control.",
   "main": "dist/index.js",
+  "type": "commonjs",
   "engines": {
     "node": ">=22",
     "npm": ">=10"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "types": "dist/index.d.ts",
   "exports": {
@@ -52,12 +54,14 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --ignore-path .gitignore --write \"**/*.+(js|ts|json)\"",
     "format:check": "prettier --ignore-path .gitignore --check \"**/*.+(js|ts|json)\"",
+    "lint:package": "npm run build && publint && attw --pack .",
     "update:dependencies": "npm update --save",
     "prepublishOnly": "npm ci && npm run lint && npm run typecheck && npm run test:unit && npm run build"
   },
   "author": "Asier López",
   "license": "MIT",
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
@@ -66,6 +70,7 @@
     "eslint-config-prettier": "^10.2.0",
     "jest": "^30.5.2",
     "prettier": "^3.10.3",
+    "publint": "^0.3.25",
     "redis": "^6.4.0",
     "rimraf": "^6.1.5",
     "ts-jest": "^29.4.15",

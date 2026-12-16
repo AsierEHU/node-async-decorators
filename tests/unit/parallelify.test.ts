@@ -1,5 +1,5 @@
 import { TaskQueueRunner } from "../../src/parallelify/business/taskQueueRunner";
-import { flushPromises } from "../utils";
+import { flushPromises, wait } from "../utils";
 import { LocalTaskQueueRunnerStorage } from "../../src/parallelify/dataAccess/localTaskQueueRunnerStorage";
 import { runParallelTestsSuite } from "../suites/parallelify.suite";
 
@@ -18,6 +18,20 @@ describe("TaskQueueRunner", () => {
     runner.push(next);
     await flushPromises();
     expect(next).toHaveBeenCalledTimes(1);
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
+  test("Runs a large queue in order (FIFO) and finishes once", async () => {
+    const onFinished = jest.fn();
+    const runner = new TaskQueueRunner({ concurrency: 3, onFinished });
+    const order: number[] = [];
+    const total = 10_000;
+    for (let i = 0; i < total; i++)
+      runner.push(async () => {
+        order.push(i);
+      });
+    await wait(50);
+    expect(order).toEqual(Array.from({ length: total }, (_, i) => i));
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 });

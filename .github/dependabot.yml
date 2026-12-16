@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # ts-jest and typescript-eslint do not support TypeScript 7 yet
+      # (peer typescript < 7 and < 6.1). Remove when they do.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       # One PR for all minor and patch updates of dev tools.
       dev-dependencies:
@@ -15,3 +20,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # One PR for all action updates.
+      github-actions:
+        patterns: ["*"]

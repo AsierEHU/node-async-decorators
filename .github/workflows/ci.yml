@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, types, format and build
+    name: Lint, types, format, build and package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,6 +27,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run build
+      # Checks the published package: exports, types and files (publint, attw).
+      - run: npm run lint:package
+      # Only runtime dependencies: dev tools do not reach the users.
+      - run: npm audit --omit=dev
 
   unit:
     name: Unit tests (Node.js ${{ matrix.node }})

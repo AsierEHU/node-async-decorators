@@ -1,10 +1,44 @@
 import { cachefy } from "../../src/cachefy";
 import { LocalCacheStorage } from "../../src/cachefy/dataAccess/localCacheStorage";
+import { LocalBatchStorage } from "../../src/batchfy/dataAccess/localBatchStorage";
+import { defaultContextKey } from "../../src/common";
 import { runCacheTestsSuite } from "../suites/cachefy.suite";
 import { uniqueNumber, asyncSum, wait } from "../utils";
 
 describe("Cache Test (Local storage)", () => {
   runCacheTestsSuite(() => new LocalCacheStorage());
+});
+
+describe("cachefy", () => {
+  const rn1 = uniqueNumber();
+  const rn2 = uniqueNumber();
+
+  test("context and contextKey run once per call (hit or miss)", async () => {
+    const context = jest.fn((params: number[]) => params);
+    const contextKey = jest.fn(defaultContextKey);
+    const func = cachefy(asyncSum, { ttl: 100, context, contextKey });
+    await func(rn1, rn2);
+    await func(rn1, rn2);
+    expect(context).toHaveBeenCalledTimes(2);
+    expect(contextKey).toHaveBeenCalledTimes(2);
+    await wait(150);
+  });
+
+  test("Errors releasing a shared execution are reported with onError", async () => {
+    const error = new Error("batch delete error");
+    jest.spyOn(LocalBatchStorage.prototype, "delete").mockImplementation(() => {
+      throw error;
+    });
+    const onError = jest.fn();
+    const func = cachefy(asyncSum, {
+      ttl: 0,
+      onError,
+      storage: () => new LocalCacheStorage(),
+    });
+    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
+    await wait(0);
+    expect(onError).toHaveBeenCalledWith(error);
+  });
 });
 
 describe("Local cache storage", () => {
