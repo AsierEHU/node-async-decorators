@@ -18,6 +18,7 @@
     },
     "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "keywords": [
     "cache",
     "redis",
@@ -36,6 +37,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AsierEHU/node-async-decorators.git"
+  },
+  "homepage": "https://github.com/AsierEHU/node-async-decorators#readme",
+  "bugs": {
+    "url": "https://github.com/AsierEHU/node-async-decorators/issues"
   },
   "scripts": {
     "build": "rimraf dist && tsc -b tsconfig.build.json",
