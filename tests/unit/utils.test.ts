@@ -65,6 +65,14 @@ describe("Execute once Test", () => {
     ]);
     expect(spyedFunction).toHaveBeenCalledTimes(4);
   });
+
+  test("A function that throws synchronously rejects and runs again on the next call", async () => {
+    const once = buildOnce();
+    await expect(once(() => syncThrowing(1, 2), ["context"])).rejects.toThrow(
+      "sync error"
+    );
+    await expect(once(() => asyncSum(1, 2), ["context"])).resolves.toBe(3);
+  });
 });
 
 describe("Execute in parallel Test", () => {
@@ -105,6 +113,12 @@ describe("Execute in parallel Test", () => {
     expect(parallelCounter.getParallelFlow()).toStrictEqual([
       1, 2, 1, 2, 1, 2, 1, 2, 1, 0,
     ]);
+  });
+
+  test("A task that throws synchronously rejects and does not hang", async () => {
+    await expect(
+      executeInParallel([() => syncThrowing(1, 2), () => asyncSum(1, 2)], 1)
+    ).rejects.toThrow("sync error");
   });
 });
 
@@ -163,24 +177,10 @@ describe("Execute in batch Test", () => {
     }
     expect(error).not.toBe(null);
   });
-});
 
-describe("Synchronous errors in utils", () => {
-  const syncTask = () => syncThrowing(1, 2);
-
-  test("buildOnce rejects and runs the next call again", async () => {
-    const once = buildOnce();
-    await expect(once(syncTask, ["context"])).rejects.toThrow("sync error");
-    await expect(once(() => asyncSum(1, 2), ["context"])).resolves.toBe(3);
-  });
-
-  test("executeInParallel rejects and does not hang", async () => {
-    await expect(
-      executeInParallel([syncTask, () => asyncSum(1, 2)], 1)
-    ).rejects.toThrow("sync error");
-  });
-
-  test("executeInBatch rejects", async () => {
-    await expect(executeInBatch([syncTask], 1)).rejects.toThrow("sync error");
+  test("A task that throws synchronously rejects", async () => {
+    await expect(executeInBatch([() => syncThrowing(1, 2)], 1)).rejects.toThrow(
+      "sync error"
+    );
   });
 });
