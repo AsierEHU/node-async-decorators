@@ -5,7 +5,7 @@ import {
   asyncSum,
   asyncRejected,
   asyncUniqueNumber,
-  sampleObject,
+  SampleObject,
   ParallelCounter,
   flushPromises,
   wait,
@@ -127,6 +127,7 @@ export const runParallelTestsSuite = (
 
   test("Proxy object with parallelify works -> Original function is being called one by one (concurrency 1, same context)", async () => {
     const parallelCounter = new ParallelCounter();
+    const sampleObject = new SampleObject();
     parallelCounter.wrapObject(sampleObject, "asyncSum");
     parallelifyObject(sampleObject, "asyncSum", { contextKey: () => "test" });
     await Promise.all([
@@ -243,7 +244,6 @@ export const runParallelTestsSuite = (
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
     await flushPromises();
     expect(consoleError).toHaveBeenCalledWith(storageError);
-    consoleError.mockRestore();
   });
 
   test("Custom onError receives storage errors", async () => {

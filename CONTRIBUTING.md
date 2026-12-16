@@ -40,7 +40,7 @@ npm ci
 npm run test:unit
 ```
 
-Unit tests collect coverage from `src/` and **fail if coverage drops below 100%** (see `coverageThreshold` in `jest.unit.config.js`). Every logic change must come with tests. The coverage report is written to `coverage/`.
+Unit tests collect coverage from `src/` and **fail if coverage drops below 100%** (see `coverageThreshold` in `jest.base.config.js`). Every logic change must come with tests. The coverage report is written to `coverage/`.
 
 `RedisCacheStorage` is excluded from unit coverage: it is covered by the integration tests, which collect coverage only from that file and also **fail if it drops below 100%** (see `jest.integration.config.js`). Their report is written to `coverage/integration/`.
 
@@ -65,7 +65,7 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 - `tests/unit/`: unit tests, one file per module or factory.
 - `tests/suites/<module>.suite.ts`: storage-agnostic suites (`batchfy`, `cachefy`, `parallelify`) that receive a storage factory. Any new storage implementation should pass them.
 - `tests/integration/`: tests that need external services (Redis).
-- `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `sampleObject`, `wait`...).
+- `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `SampleObject` (create one per test), `wait`...).
 
 ## Pull requests
 

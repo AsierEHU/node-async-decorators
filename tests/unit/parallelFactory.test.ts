@@ -3,10 +3,6 @@ import { ParallelCounter, SampleObject } from "../utils";
 
 // Storage-agnostic behaviour is covered by tests/suites/parallelify.suite.ts.
 describe("parallelify factory", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
   test("parallelifyObject works with the given concurrency", async () => {
     const object = new SampleObject();
     const parallelCounter = new ParallelCounter();
