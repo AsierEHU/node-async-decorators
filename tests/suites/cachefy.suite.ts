@@ -7,6 +7,7 @@ import {
   sampleObject,
   wait,
   flushPromises,
+  syncThrowing,
 } from "../utils";
 
 /**
@@ -176,6 +177,42 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(hit.self).toBe(hit);
     expect("missing" in hit).toBe(true);
     expect(miss).toEqual(hit);
+  });
+
+  test("Synchronous errors of the original function reject the call", async () => {
+    const func = cachefy(syncThrowing);
+    await expect(func(rn1, rn2)).rejects.toThrow("sync error");
+    // Not batched/cached: the next call runs again.
+    await expect(func(rn1, rn2)).rejects.toThrow("sync error");
+  });
+
+  test("Errors thrown by context or contextKey reject the call", async () => {
+    const error = new Error("context error");
+    const throwing = () => {
+      throw error;
+    };
+    await expect(
+      cachefy(asyncSum, { context: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+    await expect(
+      cachefy(asyncSum, { contextKey: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+  });
+
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const cacheStorage = storageFactory();
+      const spyedFunction = jest.fn(asyncSum);
+      const func = cachefy(spyedFunction, {
+        storage: () => cacheStorage,
+        contextKey: () => key,
+      });
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      await flushPromises();
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      expect(spyedFunction).toHaveBeenCalledTimes(1);
+      await cacheStorage.delete(key);
+    }
   });
 
   const storageError = new Error("storage error");

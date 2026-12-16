@@ -32,4 +32,23 @@ describe("Local cache storage", () => {
     await cacheStorage.set("key", value, 0);
     expect((await cacheStorage.get("key")).value).toBe(value);
   });
+
+  test("An expired timer of a previous value does not delete a newer value of the same key", async () => {
+    const cacheStorage = new LocalCacheStorage();
+    await cacheStorage.set("key", 1, 50);
+    await cacheStorage.delete("key");
+    await cacheStorage.set("key", 2, 300);
+    await wait(100);
+    expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
+    await cacheStorage.delete("key");
+  });
+
+  test("Setting a key again replaces its TTL", async () => {
+    const cacheStorage = new LocalCacheStorage();
+    await cacheStorage.set("key", 1, 50);
+    await cacheStorage.set("key", 2, 0);
+    await wait(100);
+    expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
+    await cacheStorage.delete("key");
+  });
 });

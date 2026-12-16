@@ -1,4 +1,8 @@
-import { CacheOutput, CacheStorage } from "../business/interfaces";
+import {
+  CacheOutput,
+  CacheStorage,
+  LocalCacheEntry,
+} from "../business/interfaces";
 import { Key, StorageResult } from "../../common";
 
 /**
@@ -7,26 +11,34 @@ import { Key, StorageResult } from "../../common";
  * so they match what `RedisCacheStorage` can store.
  */
 export class LocalCacheStorage implements CacheStorage {
-  private readonly storage: Record<Key, CacheOutput>;
-
-  constructor() {
-    this.storage = {};
-  }
+  private readonly storage = new Map<Key, LocalCacheEntry>();
 
   async get(key: Key): Promise<StorageResult<CacheOutput>> {
-    if (!(key in this.storage)) return { value: undefined, found: false };
-    return { value: this.storage[key], found: true };
+    const entry = this.storage.get(key);
+    if (!entry) return { value: undefined, found: false };
+    return { value: entry.value, found: true };
   }
 
   async set(key: Key, value: CacheOutput, ttl: number) {
-    this.storage[key] = value;
-    if (ttl > 0)
-      setTimeout(() => {
-        this.delete(key);
+    // Replacing an entry also replaces its expiration.
+    this.clearTimer(key);
+    const entry: LocalCacheEntry = { value };
+    if (ttl > 0) {
+      entry.timer = setTimeout(() => {
+        void this.delete(key);
       }, ttl);
+      // Pending expirations must not keep the process alive.
+      entry.timer.unref();
+    }
+    this.storage.set(key, entry);
   }
 
   async delete(key: Key) {
-    delete this.storage[key];
+    this.clearTimer(key);
+    this.storage.delete(key);
+  }
+
+  private clearTimer(key: Key) {
+    clearTimeout(this.storage.get(key)?.timer);
   }
 }

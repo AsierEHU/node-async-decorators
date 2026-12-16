@@ -8,6 +8,8 @@ import {
   sampleObject,
   ParallelCounter,
   flushPromises,
+  wait,
+  syncThrowing,
 } from "../utils";
 
 /**
@@ -158,6 +160,66 @@ export const runParallelTestsSuite = (
       sampleObject.asyncSum(rn2),
       sampleObject.asyncSum(rn1),
     ]);
+    expect(parallelCounter.getParallelCount()).toBe(1);
+  });
+
+  test("Concurrency is respected when a task finishes while others are still running (same context)", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(
+      parallelCounter.wrapFunction((time: number) => wait(time)),
+      { contextKey: () => "test", concurrency: 2 }
+    );
+    const promises = [func(100), func(10)];
+    await wait(30); // the short task has finished, the long one is running
+    promises.push(func(50), func(50), func(50));
+    await Promise.all(promises);
+    expect(parallelCounter.getParallelCount()).toBe(2);
+  });
+
+  test("Synchronous errors of the original function reject the call and the queue goes on", async () => {
+    const throwingFunc = parallelify(syncThrowing, {
+      contextKey: () => "test",
+    });
+    const func = parallelify(asyncSum, { contextKey: () => "test" });
+    await expect(throwingFunc(rn1, rn2)).rejects.toThrow("sync error");
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
+  test("Errors thrown by context or contextKey reject the call", async () => {
+    const error = new Error("context error");
+    const throwing = () => {
+      throw error;
+    };
+    await expect(
+      parallelify(asyncSum, { context: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+    await expect(
+      parallelify(asyncSum, { contextKey: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+  });
+
+  test("Synchronous storage errors reject the call", async () => {
+    const error = new Error("storage error");
+    const func = parallelify(asyncSum, {
+      storage: () => {
+        const storage = storageFactory();
+        jest.spyOn(storage, "getOrCreate").mockImplementation(() => {
+          throw error;
+        });
+        return storage;
+      },
+    });
+    await expect(func(rn1, rn2)).rejects.toThrow(error);
+  });
+
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
+      contextKey: () => "constructor",
+    });
+    await expect(
+      Promise.all([func(rn1, rn2), func(rn1, rn3)])
+    ).resolves.toEqual([rn1 + rn2, rn1 + rn3]);
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 

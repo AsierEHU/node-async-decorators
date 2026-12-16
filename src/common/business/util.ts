@@ -8,6 +8,18 @@ export function hash(context: unknown): Key {
   return key;
 }
 
+/**
+ * Calls `asyncFunc`, turning a synchronous throw into a rejected promise,
+ * as an `async` function would.
+ */
+export function callAsync<R>(asyncFunc: () => Promise<R>): Promise<R> {
+  try {
+    return asyncFunc();
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 export function configBuilder<T>(
   options: Partial<T> | undefined,
   defaultConfiguration: T

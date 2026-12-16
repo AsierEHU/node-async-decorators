@@ -7,6 +7,7 @@ import {
   asyncUniqueNumber,
   sampleObject,
   flushPromises,
+  syncThrowing,
 } from "../utils";
 
 /**
@@ -109,6 +110,49 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(await promise1).toBe(await promise2);
     expect(await promise2).toBe(await promise3);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Synchronous errors of the original function reject the call", async () => {
+    const func = batchfy(syncThrowing);
+    await expect(func(rn1, rn2)).rejects.toThrow("sync error");
+    // Not batched/cached: the next call runs again.
+    await expect(func(rn1, rn2)).rejects.toThrow("sync error");
+  });
+
+  test("Errors thrown by context or contextKey reject the call", async () => {
+    const error = new Error("context error");
+    const throwing = () => {
+      throw error;
+    };
+    await expect(
+      batchfy(asyncSum, { context: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+    await expect(
+      batchfy(asyncSum, { contextKey: throwing })(rn1, rn2)
+    ).rejects.toThrow(error);
+  });
+
+  test("Synchronous storage errors reject the call", async () => {
+    const error = new Error("storage error");
+    const func = batchfy(asyncSum, {
+      storage: () => {
+        const storage = storageFactory();
+        jest.spyOn(storage, "get").mockImplementation(() => {
+          throw error;
+        });
+        return storage;
+      },
+    });
+    await expect(func(rn1, rn2)).rejects.toThrow(error);
+  });
+
+  test("Context keys named like Object.prototype properties work as any other key", async () => {
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const spyedFunction = jest.fn(asyncSum);
+      const func = batchfy(spyedFunction, { contextKey: () => key });
+      await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+      expect(spyedFunction).toHaveBeenCalledTimes(1);
+    }
   });
 
   const storageError = new Error("storage error");

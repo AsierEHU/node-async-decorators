@@ -1,4 +1,9 @@
-import { hash, configBuilder, proxifyObject } from "../../src/common";
+import {
+  hash,
+  configBuilder,
+  proxifyObject,
+  callAsync,
+} from "../../src/common";
 
 describe("hash", () => {
   test("Returns the same key for equal contexts", () => {
@@ -87,5 +92,19 @@ describe("proxifyObject", () => {
     expect(() =>
       proxifyObject(counter, "missing" as never, (method) => method)
     ).toThrow("Function missing not found in object");
+  });
+});
+
+describe("callAsync", () => {
+  test("Returns the promise of the function", async () => {
+    await expect(callAsync(async () => 1)).resolves.toBe(1);
+  });
+
+  test("Turns a synchronous throw into a rejection", async () => {
+    const error = new Error("sync error");
+    const promise = callAsync((): Promise<number> => {
+      throw error;
+    });
+    await expect(promise).rejects.toThrow(error);
   });
 });

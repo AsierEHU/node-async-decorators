@@ -68,6 +68,14 @@ export interface CacheStorage {
   set(key: Key, value: CacheOutput, ttl: number): Promise<void>;
   delete(key: Key): Promise<void>;
 }
+/**
+ * Entry of `LocalCacheStorage`: the value and its expiration timer, if any.
+ */
+export interface LocalCacheEntry {
+  value: CacheOutput;
+  timer?: NodeJS.Timeout;
+}
+
 export interface CacheConfiguration<
   P extends unknown[] = unknown[],
   C = unknown,

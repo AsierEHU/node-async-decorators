@@ -96,6 +96,19 @@ export function asyncRejected(
   });
 }
 
+/**
+ * Declared as async but throws synchronously (e.g. a plain function that
+ * validates its input before creating the promise).
+ */
+export function syncThrowing(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  number1: number,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  number2: number
+): Promise<number> {
+  throw new Error("sync error");
+}
+
 export class SampleObject {
   private number = 3;
   async asyncSum(number: number) {
