@@ -65,7 +65,7 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 - `tests/unit/`: unit tests, one file per module or factory.
 - `tests/suites/<module>.suite.ts`: storage-agnostic suites (`batchfy`, `cachefy`, `parallelify`) that receive a storage factory. Any new storage implementation should pass them.
 - `tests/integration/`: tests that need external services (Redis).
-- `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `sampleObject`, `wait`...).
+- `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `SampleObject` (create one per test), `wait`...).
 
 ## Pull requests
 
