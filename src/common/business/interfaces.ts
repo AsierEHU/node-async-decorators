@@ -28,12 +28,6 @@ export type BasicType = number | string | boolean | null;
 export type BasicArrayType = Array<BasicType>;
 
 /**
- * Value returned by the `context` option and passed to `contextKey`.
- * Each decorator infers it from the decorated function and its options.
- */
-export type Context = unknown;
-
-/**
  * Parameters of the method `K` of `T`.
  */
 export type MethodParams<T, K extends keyof T> = T[K] extends (

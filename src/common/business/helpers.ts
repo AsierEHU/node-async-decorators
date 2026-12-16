@@ -3,6 +3,27 @@ import { Key, AnyFunction, AsyncFunction, AsyncMethodKeys } from "./interfaces";
 
 const hashSortCoerce = hasher({ coerce: false, sort: false });
 
+/**
+ * Default `onError` of every decorator: logs storage errors.
+ */
+export function defaultOnError(error: unknown): void {
+  console.error(error);
+}
+
+/**
+ * Default `context` of every decorator: all the params of the call.
+ */
+export function defaultContext(params: unknown[]): unknown {
+  return params;
+}
+
+/**
+ * Default `contextKey` of every decorator: the hash of the context.
+ */
+export function defaultContextKey(context: unknown): Key {
+  return hash(context);
+}
+
 export function hash(context: unknown): Key {
   // Circular structures would overflow the stack of the hasher, and functions
   // and symbols would be compared by source code or description.
