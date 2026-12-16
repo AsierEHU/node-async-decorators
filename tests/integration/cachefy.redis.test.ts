@@ -26,6 +26,20 @@ describe("Cache Test (Redis storage)", () => {
       onError,
     }) as T;
 
+  test("Space ids and keys cannot collide through the separator", async () => {
+    const id = Date.now();
+    for (const separator of ["_", ":"]) {
+      const storageA = new RedisCacheStorage({
+        redisClient,
+        spaceId: `${id}${separator}a`,
+      });
+      const storageB = new RedisCacheStorage({ redisClient, spaceId: `${id}` });
+      await storageA.set("b", "from A", 1000);
+      expect((await storageB.get(`a${separator}b`)).found).toBe(false);
+      await storageA.delete("b");
+    }
+  });
+
   test("Cache hits return a copy, so mutating a result does not change the cache", async () => {
     const func = redisCachefy(async (n: number) => ({ list: [n] }));
     await func(1);
@@ -62,7 +76,7 @@ describe("Cache Test (Redis storage)", () => {
       contextKey: () => "legacy",
       onError,
     });
-    await redisClient.set(`${spaceId}_legacy`, JSON.stringify(99), {
+    await redisClient.set(`${spaceId}:legacy`, JSON.stringify(99), {
       PX: 1000,
     });
     await expect(func(1, 2)).resolves.toBe(3);

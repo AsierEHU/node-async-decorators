@@ -1,4 +1,5 @@
 import { batchfy } from "../../batchfy";
+import { Key } from "../../common";
 import { CacheConfiguration, CacheFunc } from "./interfaces";
 
 export function cachefy<T extends CacheFunc>(
@@ -6,11 +7,15 @@ export function cachefy<T extends CacheFunc>(
   conf: CacheConfiguration
 ): T {
   const cacheStorage = conf.storage();
+  // Writes in progress: a call that arrives before the write ends waits for
+  // it instead of missing the cache and running the function again.
+  const pendingWrites = new Map<Key, Promise<void>>();
 
   const cachefyedFunction = async function (...params) {
     const context = conf.context(params);
     const key = conf.contextKey(context);
 
+    await pendingWrites.get(key);
     try {
       const { value, found } = await cacheStorage.get(key);
       if (found) return value;
@@ -22,11 +27,17 @@ export function cachefy<T extends CacheFunc>(
     const promise = asyncFunc(...params);
     promise
       .then(async (value) => {
-        try {
-          await cacheStorage.set(key, value, conf.ttl);
-        } catch (error) {
-          conf.onError(error);
-        }
+        const write = (async () => {
+          try {
+            await cacheStorage.set(key, value, conf.ttl);
+          } catch (error) {
+            conf.onError(error);
+          }
+        })();
+        pendingWrites.set(key, write);
+        await write;
+        // Batching runs one execution per key at a time, so no write overlaps.
+        pendingWrites.delete(key);
       })
       .catch(() => {
         return;

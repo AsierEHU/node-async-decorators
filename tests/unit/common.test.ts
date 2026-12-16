@@ -21,6 +21,35 @@ describe("hash", () => {
   test("Does not coerce types, so 1 and '1' are different contexts", () => {
     expect(hash([1])).not.toBe(hash(["1"]));
   });
+
+  test("Hashes circular contexts: equal structures give the same key", () => {
+    const build = (value: number) => {
+      const node: Record<string, unknown> = { value, list: [] };
+      (node.list as unknown[]).push(node);
+      node.self = node;
+      node.map = new Map([["node", node]]);
+      node.set = new Set([node, value]);
+      node.leaves = [new Date(value), /a/, Buffer.from("a")];
+      return node;
+    };
+    expect(hash([build(1)])).toBe(hash([build(1)]));
+    expect(hash([build(1)])).not.toBe(hash([build(2)]));
+  });
+
+  test("Detects circular references through Maps and Sets", () => {
+    const viaMap = new Map<string, unknown>();
+    viaMap.set("self", viaMap);
+    const viaSet = new Set<unknown>();
+    viaSet.add(viaSet);
+    expect(hash([viaMap])).toBe(hash([viaMap]));
+    expect(hash([viaSet])).toBe(hash([viaSet]));
+    expect(hash([viaMap])).not.toBe(hash([viaSet]));
+  });
+
+  test("Shared (non-circular) references are not treated as circular", () => {
+    const shared = { a: 1 };
+    expect(hash([shared, shared])).toBe(hash([{ a: 1 }, { a: 1 }]));
+  });
 });
 
 describe("configBuilder", () => {

@@ -178,6 +178,12 @@ describe("Execute in batch Test", () => {
     expect(error).not.toBe(null);
   });
 
+  test("A batch size that is not a positive number (NaN) is rejected instead of skipping every task", async () => {
+    await expect(executeInBatch([() => asyncSum(1, 2)], NaN)).rejects.toThrow(
+      "batchSize"
+    );
+  });
+
   test("A task that throws synchronously rejects", async () => {
     await expect(executeInBatch([() => syncThrowing(1, 2)], 1)).rejects.toThrow(
       "sync error"

@@ -199,6 +199,51 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     ).rejects.toThrow(error);
   });
 
+  test("A call right after the first one resolves is a hit even if the storage write is slow", async () => {
+    const cacheStorage = storageFactory();
+    const originalSet = cacheStorage.set.bind(cacheStorage);
+    const spyedSet = jest
+      .spyOn(cacheStorage, "set")
+      .mockImplementation(async (key, value, ttl) => {
+        await wait(50);
+        await originalSet(key, value, ttl);
+      });
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, { storage: () => cacheStorage });
+    await func(rn1, rn2);
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    await wait(60);
+    await cacheStorage.delete(spyedSet.mock.calls[0][0]);
+  });
+
+  test("Non-integer TTLs are accepted", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, { ttl: 100.5, onError });
+    await func(rn1, rn2);
+    await flushPromises();
+    await func(rn1, rn2);
+    expect(onError).not.toHaveBeenCalled();
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Calls with circular params are cached", async () => {
+    const spyedFunction = jest.fn(
+      async (node: { value: number }) => node.value
+    );
+    const func = cachefy(spyedFunction);
+    const build = () => {
+      const node: { value: number; self?: unknown } = { value: rn1 };
+      node.self = node;
+      return node;
+    };
+    await expect(func(build())).resolves.toBe(rn1);
+    await flushPromises();
+    await expect(func(build())).resolves.toBe(rn1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
   test("Context keys named like Object.prototype properties work as any other key", async () => {
     for (const key of ["constructor", "toString", "__proto__"]) {
       const cacheStorage = storageFactory();

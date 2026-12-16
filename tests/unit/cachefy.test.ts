@@ -51,4 +51,19 @@ describe("Local cache storage", () => {
     expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
     await cacheStorage.delete("key");
   });
+
+  test("TTLs longer than the maximum timer delay (~24.8 days) do not expire early", async () => {
+    jest.useFakeTimers();
+    try {
+      const cacheStorage = new LocalCacheStorage();
+      const day = 24 * 3600 * 1000;
+      await cacheStorage.set("key", 1, 30 * day);
+      jest.advanceTimersByTime(25 * day);
+      expect((await cacheStorage.get("key")).found).toBe(true);
+      jest.advanceTimersByTime(5 * day);
+      expect((await cacheStorage.get("key")).found).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
