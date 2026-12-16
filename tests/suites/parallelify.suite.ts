@@ -112,8 +112,8 @@ export const runParallelTestsSuite = (
         return parallelStorage;
       },
     });
-    func(rn1, rn2);
-    func(rn1, rn3);
+    void func(rn1, rn2);
+    void func(rn1, rn3);
     await Promise.all([
       func(rn1, rn2),
       func(rn1, rn2),

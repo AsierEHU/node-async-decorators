@@ -42,13 +42,16 @@ export class ParallelCounter {
       const originalPromise = asyncFunc(...params);
       this.activeFunctions++;
       this.activeFunctionsHistorical.push(this.activeFunctions);
-      originalPromise.finally(() => {
-        this.activeFunctions--;
-        this.activeFunctionsHistorical.push(this.activeFunctions);
-      });
+      originalPromise
+        .finally(() => {
+          this.activeFunctions--;
+          this.activeFunctionsHistorical.push(this.activeFunctions);
+        })
+        // The caller handles the rejection of the original promise.
+        .catch(() => undefined);
       return originalPromise;
     }) as F;
-    return wrap as F;
+    return wrap;
   }
 
   public wrapObject<T extends object>(

@@ -37,11 +37,14 @@ export function cachefy<T extends CacheFunc>(
     return promise;
   } as T;
 
+  // Configuration callbacks are plain functions, not methods that use `this`.
+  /* eslint-disable @typescript-eslint/unbound-method */
   const batchfyedCachefyedFunction = batchfy(cachefyedFunction, {
     context: conf.context,
     contextKey: conf.contextKey,
     onError: conf.onError,
   });
+  /* eslint-enable @typescript-eslint/unbound-method */
 
   return batchfyedCachefyedFunction;
 }

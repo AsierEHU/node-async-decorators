@@ -105,6 +105,8 @@ export function callAsync<R>(asyncFunc: () => Promise<R>): Promise<R> {
   try {
     return asyncFunc();
   } catch (error) {
+    // Rejects with whatever was thrown, as an `async` function would.
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
     return Promise.reject(error);
   }
 }
@@ -132,5 +134,5 @@ export function proxifyObject<T extends object, K extends AsyncMethodKeys<T>>(
   const asyncFunc = target[methodName];
   if (typeof asyncFunc !== "function")
     throw new Error(`Function ${String(methodName)} not found in object`);
-  target[methodName] = proxy(asyncFunc.bind(target));
+  target[methodName] = proxy(asyncFunc.bind(target) as T[K] & AsyncFunction);
 }
