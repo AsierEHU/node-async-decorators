@@ -42,7 +42,9 @@ export class RedisCacheStorage implements CacheStorage {
   async set(key: Key, value: CacheOutput, ttl: number) {
     const spacedKey = this.getSpacedKey(key);
     const serialized = serialize(value).toString("base64");
-    if (ttl > 0) await this.client.set(spacedKey, serialized, { PX: ttl });
+    // Redis PX only accepts integers.
+    if (ttl > 0)
+      await this.client.set(spacedKey, serialized, { PX: Math.ceil(ttl) });
     else await this.client.set(spacedKey, serialized);
   }
 
@@ -50,7 +52,12 @@ export class RedisCacheStorage implements CacheStorage {
     await this.client.del(this.getSpacedKey(key));
   }
 
+  /**
+   * `<spaceId>:<key>`, with `\\` and `:` escaped in the space id so that
+   * different space ids and keys can never produce the same Redis key.
+   */
   private getSpacedKey(key: Key) {
-    return `${this.spaceId}_${key}`;
+    const escapedSpaceId = this.spaceId.replace(/[\\:]/g, "\\$&");
+    return `${escapedSpaceId}:${key}`;
   }
 }

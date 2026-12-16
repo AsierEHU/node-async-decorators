@@ -16,13 +16,13 @@ describe("Local cache storage", () => {
     const cacheStorage = new LocalCacheStorage();
     const spyedFunc = jest.spyOn(cacheStorage, "delete");
     const func = cachefy(asyncSum, {
-      ttl: 1000,
+      ttl: 200,
       storage: () => {
         return cacheStorage;
       },
     });
     await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
-    await wait(2000);
+    await wait(300);
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
@@ -50,5 +50,20 @@ describe("Local cache storage", () => {
     await wait(100);
     expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
     await cacheStorage.delete("key");
+  });
+
+  test("TTLs longer than the maximum timer delay (~24.8 days) do not expire early", async () => {
+    jest.useFakeTimers();
+    try {
+      const cacheStorage = new LocalCacheStorage();
+      const day = 24 * 3600 * 1000;
+      await cacheStorage.set("key", 1, 30 * day);
+      jest.advanceTimersByTime(25 * day);
+      expect((await cacheStorage.get("key")).found).toBe(true);
+      jest.advanceTimersByTime(5 * day);
+      expect((await cacheStorage.get("key")).found).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -23,47 +23,33 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("Cached function returns expected right results", async () => {
-    const resultReal = await asyncSum(rn1, rn2);
-    const func = cachefy(asyncSum);
-    const resultCached = await func(rn1, rn2);
-    expect(resultCached).toEqual(resultReal);
-  });
-
-  test("Cached function returns expected exception results", async () => {
-    expect.assertions(1);
-    const cachefiedFunc = cachefy(asyncRejected);
-    try {
-      await asyncRejected(rn1, rn2);
-    } catch (e: unknown) {
-      if (e instanceof Error)
-        await expect(cachefiedFunc(rn1, rn2)).rejects.toThrow(e);
-    }
-  });
-
-  test("Original function is only called once (for the same context) until the promise has been resolved", async () => {
+  test("Calls with the same context share one execution and its result", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
-    await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
+    const results = await Promise.all([
+      func(rn1, rn2),
+      func(rn1, rn2),
+      func(rn1, rn2),
+    ]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2, rn1 + rn2]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Cached function returns the same result after the batching process finished in every call (for the same context)", async () => {
-    const spyedFunction = jest.fn(asyncSum);
+  test("Rejections are returned and not cached", async () => {
+    const spyedFunction = jest.fn(asyncRejected);
     const func = cachefy(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn2);
-    const promise3 = func(rn1, rn2);
-    expect(await promise1).toBe(await promise2);
-    expect(await promise2).toBe(await promise3);
+    await expect(func(rn1, rn2)).rejects.toThrow("expected error");
+    await flushPromises();
+    await expect(func(rn1, rn2)).rejects.toThrow("expected error");
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("Cached function returns different result after the batching process finished in every call (for different context)", async () => {
+  test("Calls with different contexts run separately", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn3);
-    expect(await promise1).not.toBe(await promise2);
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn3]);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Original function is only called once (for the same context) until the TTL has expired", async () => {
@@ -77,19 +63,12 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
 
   test("Original function (for the same context) is called more times if promise and TTL has expired", async () => {
     const spyedFunction = jest.fn(asyncSum);
-    const func = cachefy(spyedFunction);
+    const func = cachefy(spyedFunction, { ttl: 200 });
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     //Batch finished but not TTL
-    await wait(2000);
+    await wait(300);
     //TTL finished
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toHaveBeenCalledTimes(2);
-  });
-
-  test("Original function (for different context) is called more times before promise and TTL has been resolved", async () => {
-    const spyedFunction = jest.fn(asyncSum);
-    const func = cachefy(spyedFunction);
-    await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
@@ -197,6 +176,33 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await expect(
       cachefy(asyncSum, { contextKey: throwing })(rn1, rn2)
     ).rejects.toThrow(error);
+  });
+
+  test("Non-integer TTLs are accepted", async () => {
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, { ttl: 100.5, onError });
+    await func(rn1, rn2);
+    await flushPromises();
+    await func(rn1, rn2);
+    expect(onError).not.toHaveBeenCalled();
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Calls with circular params are cached", async () => {
+    const spyedFunction = jest.fn(
+      async (node: { value: number }) => node.value
+    );
+    const func = cachefy(spyedFunction);
+    const build = () => {
+      const node: { value: number; self?: unknown } = { value: rn1 };
+      node.self = node;
+      return node;
+    };
+    await expect(func(build())).resolves.toBe(rn1);
+    await flushPromises();
+    await expect(func(build())).resolves.toBe(rn1);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
   test("Context keys named like Object.prototype properties work as any other key", async () => {

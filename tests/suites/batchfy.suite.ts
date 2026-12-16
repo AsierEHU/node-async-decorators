@@ -21,47 +21,35 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("Batched function returns expected right results", async () => {
-    const resultReal = await asyncSum(rn1, rn2);
-    const func = batchfy(asyncSum);
-    const resultBatched = await func(rn1, rn2);
-    expect(resultBatched).toEqual(resultReal);
-  });
-
-  test("Batched function returns expected exception results", async () => {
-    expect.assertions(1);
-    const batchfiedFunc = batchfy(asyncRejected);
-    try {
-      await asyncRejected(rn1, rn2);
-    } catch (e: unknown) {
-      if (e instanceof Error)
-        await expect(batchfiedFunc(rn1, rn2)).rejects.toThrow(e);
-    }
-  });
-
-  test("Original function is only called once (for the same context) until the promise has been resolved", async () => {
+  test("Calls with the same context share one execution and its result", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
-    await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
+    const results = await Promise.all([
+      func(rn1, rn2),
+      func(rn1, rn2),
+      func(rn1, rn2),
+    ]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2, rn1 + rn2]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Batched function returns the same result after the batching process finished in every call (for the same context)", async () => {
-    const spyedFunction = jest.fn(asyncSum);
+  test("Calls with the same context share the rejection", async () => {
+    const spyedFunction = jest.fn(asyncRejected);
     const func = batchfy(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn2);
-    const promise3 = func(rn1, rn2);
-    expect(await promise1).toBe(await promise2);
-    expect(await promise2).toBe(await promise3);
+    const results = await Promise.allSettled([func(rn1, rn2), func(rn1, rn2)]);
+    expect(results.map((result) => result.status)).toEqual([
+      "rejected",
+      "rejected",
+    ]);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Batched function returns different result after the batching process finished in every call (for different context)", async () => {
+  test("Calls with different contexts run separately", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
-    const promise1 = func(rn1, rn2);
-    const promise2 = func(rn1, rn3);
-    expect(await promise1).not.toBe(await promise2);
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn3]);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Original function (for the same context) is called more times if previous batch process has been resolved", async () => {
@@ -69,13 +57,6 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
-    expect(spyedFunction).toHaveBeenCalledTimes(2);
-  });
-
-  test("Original function (for different context) is called same times as contexts before previous batch process has been resolved", async () => {
-    const spyedFunction = jest.fn(asyncSum);
-    const func = batchfy(spyedFunction);
-    await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
