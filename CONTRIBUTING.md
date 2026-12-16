@@ -75,3 +75,5 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 4. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
 5. Push to the branch (`git push origin feature/AmazingFeature`).
 6. Open a pull request. Point out any change that breaks the public API.
+
+Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check and build, unit tests on Node.js 22, 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
