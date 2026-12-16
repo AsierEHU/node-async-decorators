@@ -1,8 +1,9 @@
 import {
   AsyncMethodKeys,
-  Key,
   MethodParams,
-  hash,
+  defaultOnError,
+  defaultContext,
+  defaultContextKey,
   configBuilder,
   proxifyObject,
 } from "../common";
@@ -21,15 +22,9 @@ const defaultParallelConfiguration: ParallelConfiguration = {
   storage: (): TaskQueueRunnerStorage => {
     return new LocalTaskQueueRunnerStorage();
   },
-  onError: (error: unknown) => {
-    console.error(error);
-  },
-  context: (params: unknown[]): unknown => {
-    return params;
-  },
-  contextKey: (context: unknown): Key => {
-    return hash(context);
-  },
+  onError: defaultOnError,
+  context: defaultContext,
+  contextKey: defaultContextKey,
 };
 
 export function parallelify<T extends ParallelFunc, C = Parameters<T>>(

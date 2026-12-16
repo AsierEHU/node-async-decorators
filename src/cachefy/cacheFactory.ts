@@ -1,7 +1,8 @@
 import {
-  Key,
   MethodParams,
-  hash,
+  defaultOnError,
+  defaultContext,
+  defaultContextKey,
   configBuilder,
   proxifyObject,
 } from "../common";
@@ -21,15 +22,9 @@ const defaultCacheConfiguration: CacheConfiguration = {
   storage: (): CacheStorage => {
     return new LocalCacheStorage();
   },
-  onError: (error: unknown) => {
-    console.error(error);
-  },
-  context: (params: unknown[]): unknown => {
-    return params;
-  },
-  contextKey: (context: unknown): Key => {
-    return hash(context);
-  },
+  onError: defaultOnError,
+  context: defaultContext,
+  contextKey: defaultContextKey,
   ttl: 1000,
 };
 
