@@ -42,6 +42,8 @@ This release modernizes the project (Node.js 22+, strict types) and fixes severa
 ### Fixed
 
 - `parallelify` could run more calls than `concurrency` allows.
+- `parallelify` and `executeInParallel` slowed down quadratically with long queues (400,000 queued tasks took ~95 s, now under 1 s).
+- `cachefy` ran `context` and `contextKey` twice per call, so the parameters were hashed twice.
 - A synchronous throw inside a decorated function, or inside `batchfy` itself, now rejects the returned promise. Before, `parallelify` left an unhandled rejection and hung.
 - Local storages treated keys like `constructor` as already present.
 - `LocalCacheStorage`:
@@ -56,6 +58,7 @@ This release modernizes the project (Node.js 22+, strict types) and fixes severa
 
 - Dependencies were updated, and `uuid` was replaced by `node:crypto`.
 - The README was reorganized, with a "Common to all decorators" section, typed examples and the requirements.
+- `CHANGELOG.md` is included in the published package.
 - Added CONTRIBUTING, SECURITY, issue and PR templates, CI with GitHub Actions and Dependabot.
 
 ## Migrating from 0.2.x

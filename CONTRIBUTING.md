@@ -28,6 +28,7 @@ npm ci
 | `npm run typecheck`        | Type-checks `src/` and `tests/` without emitting files.          |
 | `npm run format`           | Formats the code with Prettier.                                  |
 | `npm run format:check`     | Checks the formatting without changing files.                    |
+| `npm run lint:package`     | Builds and checks the published package (publint and attw).      |
 | `npm run test:unit`        | Runs the unit tests with coverage. No external services needed.  |
 | `npm run test:integration` | Runs the integration tests with coverage. Needs a running Redis. |
 | `npm test`                 | Runs unit and integration tests.                                 |
@@ -77,7 +78,7 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 6. Push to the branch (`git push origin feature/AmazingFeature`).
 7. Open a pull request. Point out any change that breaks the public API.
 
-Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check and build, unit tests on Node.js 22, 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
+Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check, build, package check and audit of the runtime dependencies, unit tests on Node.js 22, 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
 
 ## Releasing
 

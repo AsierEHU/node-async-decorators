@@ -1,4 +1,6 @@
-import { batchfy } from "../../batchfy";
+import { callAsync, Key } from "../../common";
+import { buildBatchRunner } from "../../batchfy/business/batchfy";
+import { LocalBatchStorage } from "../../batchfy/dataAccess/localBatchStorage";
 import { CacheConfiguration, CacheFunc } from "./interfaces";
 
 export function cachefy<T extends CacheFunc>(
@@ -8,11 +10,17 @@ export function cachefy<T extends CacheFunc>(
   if (!Number.isFinite(conf.ttl))
     throw new Error("ttl must be a finite number of milliseconds");
   const cacheStorage = conf.storage();
+  // Concurrent calls with the same context share the cache lookup and the
+  // execution, as with batchfy.
+  const runBatched = buildBatchRunner({
+    storage: () => new LocalBatchStorage(),
+    onError: (error) => conf.onError(error),
+  });
 
-  const cachefyedFunction = async function (this: unknown, ...params) {
-    const context = conf.context(params);
-    const key = conf.contextKey(context);
-
+  async function getOrExecute(
+    key: Key,
+    execute: () => Promise<unknown>
+  ): Promise<unknown> {
     try {
       const { value, found } = await cacheStorage.get(key);
       if (found) return value;
@@ -21,8 +29,7 @@ export function cachefy<T extends CacheFunc>(
       conf.onError(error);
     }
 
-    // Forwards `this`, so it also works as a method.
-    const promise = asyncFunc.apply(this, params);
+    const promise = execute();
     promise
       .then(async (value) => {
         try {
@@ -35,16 +42,19 @@ export function cachefy<T extends CacheFunc>(
         return;
       });
     return promise;
+  }
+
+  const cachefyedFunction = function (this: unknown, ...params) {
+    // Synchronous throws (function, context, contextKey) reject the call.
+    return callAsync(() => {
+      // The key is computed once per call and shared with the batch runner.
+      const key = conf.contextKey(conf.context(params));
+      // Forwards `this`, so it also works as a method.
+      return runBatched(key, () =>
+        getOrExecute(key, () => asyncFunc.apply(this, params))
+      );
+    });
   } as T;
 
-  // Configuration callbacks are plain functions, not methods that use `this`.
-  /* eslint-disable @typescript-eslint/unbound-method */
-  const batchfyedCachefyedFunction = batchfy(cachefyedFunction, {
-    context: conf.context,
-    contextKey: conf.contextKey,
-    onError: conf.onError,
-  });
-  /* eslint-enable @typescript-eslint/unbound-method */
-
-  return batchfyedCachefyedFunction;
+  return cachefyedFunction;
 }

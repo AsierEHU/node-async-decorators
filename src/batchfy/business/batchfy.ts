@@ -1,35 +1,52 @@
-import { callAsync } from "../../common";
-import { BatchConfiguration, BatchFunc } from "./interfaces";
+import { callAsync, Key } from "../../common";
+import { BatchConfiguration, BatchFunc, BatchOutput } from "./interfaces";
+
+/**
+ * Shares the execution of concurrent calls with the same key: while the
+ * promise of a key is pending, `runBatched` returns it instead of calling
+ * `run` again.
+ */
+export function buildBatchRunner(
+  conf: Pick<BatchConfiguration, "storage" | "onError">
+) {
+  const storage = conf.storage();
+
+  return function runBatched(
+    key: Key,
+    run: () => Promise<BatchOutput>
+  ): Promise<BatchOutput> {
+    const { value, found } = storage.get(key);
+    if (found) return value;
+
+    const promise = run();
+    storage.set(key, promise);
+    promise
+      .finally(() => {
+        try {
+          storage.delete(key);
+        } catch (error) {
+          conf.onError(error);
+        }
+      })
+      .catch(() => {
+        return;
+      });
+    return promise;
+  };
+}
 
 export function batchfy<T extends BatchFunc>(
   asyncFunc: T,
   conf: BatchConfiguration
 ): T {
-  const storage = conf.storage();
+  const runBatched = buildBatchRunner(conf);
 
   const batchfyedFunction = function (this: unknown, ...params) {
     // Synchronous throws (function, context, contextKey, storage) reject the call.
     return callAsync(() => {
       const key = conf.contextKey(conf.context(params));
-
-      const { value, found } = storage.get(key);
-      if (found) return value;
-
       // Forwards `this`, so it also works as a method.
-      const promise = asyncFunc.apply(this, params);
-      storage.set(key, promise);
-      promise
-        .finally(() => {
-          try {
-            storage.delete(key);
-          } catch (error) {
-            conf.onError(error);
-          }
-        })
-        .catch(() => {
-          return;
-        });
-      return promise;
+      return runBatched(key, () => asyncFunc.apply(this, params));
     });
   } as T;
 
