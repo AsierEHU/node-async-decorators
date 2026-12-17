@@ -11,7 +11,7 @@ describe("Cache Test (Redis storage)", () => {
   });
 
   afterAll(async () => {
-    await redisClient.disconnect();
+    await redisClient.close();
   });
 
   runCacheTestsSuite(() => new RedisCacheStorage({ redisClient }));

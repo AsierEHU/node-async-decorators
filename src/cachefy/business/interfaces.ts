@@ -70,10 +70,12 @@ export interface CacheStorage {
 }
 /**
  * Entry of `LocalCacheStorage`: the value and its expiration timer, if any.
+ * `Timer` is generic so the published declarations do not need `@types/node`
+ * (`LocalCacheStorage` uses `NodeJS.Timeout` in its private fields only).
  */
-export interface LocalCacheEntry {
+export interface LocalCacheEntry<Timer = unknown> {
   value: CacheOutput;
-  timer?: NodeJS.Timeout;
+  timer?: Timer;
 }
 
 export interface CacheConfiguration<
