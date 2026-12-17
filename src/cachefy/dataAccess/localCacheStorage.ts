@@ -14,7 +14,7 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1;
  * so they match what `RedisCacheStorage` can store.
  */
 export class LocalCacheStorage implements CacheStorage {
-  private readonly storage = new Map<Key, LocalCacheEntry>();
+  private readonly storage = new Map<Key, LocalCacheEntry<NodeJS.Timeout>>();
 
   async get(key: Key): Promise<StorageResult<CacheOutput>> {
     const entry = this.storage.get(key);
@@ -25,7 +25,7 @@ export class LocalCacheStorage implements CacheStorage {
   async set(key: Key, value: CacheOutput, ttl: number) {
     // Replacing an entry also replaces its expiration.
     this.clearTimer(key);
-    const entry: LocalCacheEntry = { value };
+    const entry: LocalCacheEntry<NodeJS.Timeout> = { value };
     this.storage.set(key, entry);
     if (ttl > 0) this.scheduleExpiration(key, entry, Date.now() + ttl);
   }
@@ -41,7 +41,7 @@ export class LocalCacheStorage implements CacheStorage {
    */
   private scheduleExpiration(
     key: Key,
-    entry: LocalCacheEntry,
+    entry: LocalCacheEntry<NodeJS.Timeout>,
     expiresAt: number
   ) {
     const delay = Math.min(expiresAt - Date.now(), MAX_TIMER_DELAY);

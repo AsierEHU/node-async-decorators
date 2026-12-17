@@ -53,6 +53,8 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
 - `RedisCacheStorage` failed with non-integer TTLs, and two `spaceId`s could share keys (`a_b` + `c` vs `a` + `b_c`).
 - `executeInBatch` with `NaN` as batch size returned an empty array instead of rejecting.
 - The `redis` types no longer leak into the published declarations: `redis` is not a dependency, and `RedisCacheStorage` accepts any client matching `RedisCacheClient`.
+- The published declarations no longer need `@types/node`: TypeScript projects without it failed with `Cannot find namespace 'NodeJS'` when `skipLibCheck` was off.
+- The Redis example in the README uses `close()` instead of `disconnect()`, deprecated in `redis` 6.
 
 ### Changed
 

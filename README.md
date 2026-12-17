@@ -355,7 +355,7 @@ const myCachedAsyncFunc = cachefy(myAsyncFunc, options); // options are optional
 
 cachefyObject(myInstance, "myInstanceAsyncMethod", options); //modifies 'myInstance'.
 
-await redisClient.disconnect();
+await redisClient.close();
 ```
 
 <!-- _For more examples, please refer to the [Documentation](https://example.com)_ -->
