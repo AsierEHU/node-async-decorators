@@ -8,7 +8,7 @@ If you have a suggestion, you can also simply [open an issue](https://github.com
 
 - **Node.js**: the version in [`.nvmrc`](.nvmrc) (currently 26). The library itself supports Node.js >= 24 (see `engines` in `package.json`).
 - **npm** >= 10.
-- **Redis** (optional): only needed to run the integration tests.
+- **Docker** (optional): only needed to run the integration tests, which start Redis in a container if it is not running yet. You can also use your own Redis instead.
 
 ## Setup
 
@@ -21,17 +21,17 @@ npm ci
 
 ## Scripts
 
-| Script                     | What it does                                                     |
-| -------------------------- | ---------------------------------------------------------------- |
-| `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).             |
-| `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.               |
-| `npm run typecheck`        | Type-checks `src/` and `tests/` without emitting files.          |
-| `npm run format`           | Formats the code with Prettier.                                  |
-| `npm run format:check`     | Checks the formatting without changing files.                    |
-| `npm run lint:package`     | Builds and checks the published package (publint and attw).      |
-| `npm run test:unit`        | Runs the unit tests with coverage. No external services needed.  |
-| `npm run test:integration` | Runs the integration tests with coverage. Needs a running Redis. |
-| `npm test`                 | Runs unit and integration tests.                                 |
+| Script                     | What it does                                                                |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `npm run build`            | Compiles `src/` to `dist/` (JS + type declarations).                        |
+| `npm run lint`             | Runs ESLint. `npm run lint:fix` fixes what it can.                          |
+| `npm run typecheck`        | Type-checks `src/` and `tests/` without emitting files.                     |
+| `npm run format`           | Formats the code with Prettier.                                             |
+| `npm run format:check`     | Checks the formatting without changing files.                               |
+| `npm run lint:package`     | Builds and checks the published package (publint and attw).                 |
+| `npm run test:unit`        | Runs the unit tests with coverage. No external services needed.             |
+| `npm run test:integration` | Runs the integration tests with coverage. Starts Redis in Docker if needed. |
+| `npm test`                 | Runs unit and integration tests.                                            |
 
 ## Testing
 
@@ -47,19 +47,18 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 
 ### Integration tests (Redis)
 
-1. Start a Redis instance, for example with Docker:
+```sh
+npm run test:integration
+```
 
-   ```sh
-   docker run --rm -p 6379:6379 redis
-   ```
+Before running the tests, the Jest global setup (`tests/integration/globalSetup.ts`) checks that Redis answers on `REDIS_HOST:REDIS_PORT` (default `127.0.0.1:6379`, no password):
 
-2. If your Redis is not on `127.0.0.1:6379` without password, copy `.env.example` to `.env` and fill in `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD`.
+- If it does (your own Redis, or the container from a previous run), it uses it.
+- If it does not and the host is local, it starts a Redis container with Docker (`node-async-decorators-redis`, image `redis:8`, the same as CI), creating it the first time, and waits until it is ready. This needs Docker installed and running.
 
-3. Run the suite:
+The container is left running so the next runs start faster. Stop it with `docker stop node-async-decorators-redis` (or remove it with `docker rm -f node-async-decorators-redis`).
 
-   ```sh
-   npm run test:integration
-   ```
+To use another Redis, copy `.env.example` to `.env` and fill in `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD`. If the host is not local, Redis must already be running. If you set a password, the container is started with it.
 
 ### Test layout
 
