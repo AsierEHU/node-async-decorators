@@ -15,15 +15,3 @@ export type ExecuteOnce = <R>(
   asyncFunction: () => Promise<R>,
   context: BasicArrayType
 ) => Promise<R>;
-
-/**
- * Options of `buildOnce`. All are optional.
- */
-export interface BuildOnceOptions {
-  /**
-   * Maximum number of results kept. When it is exceeded, the least recently
-   * used result is removed (and executed again if its context is used again).
-   * A positive integer or `Infinity` (default: no limit).
-   */
-  maxEntries?: number;
-}

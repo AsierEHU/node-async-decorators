@@ -73,23 +73,6 @@ describe("Execute once Test", () => {
     );
     await expect(once(() => asyncSum(1, 2), ["context"])).resolves.toBe(3);
   });
-
-  test("maxEntries limits the results kept, removing the least recently used", async () => {
-    const once = buildOnce({ maxEntries: 1 });
-    const spyedFunction = jest.fn(asyncSum);
-    await once(() => spyedFunction(1, 2), ["a"]);
-    await once(() => spyedFunction(1, 2), ["b"]);
-    await once(() => spyedFunction(1, 2), ["b"]);
-    expect(spyedFunction).toHaveBeenCalledTimes(2);
-    await once(() => spyedFunction(1, 2), ["a"]);
-    expect(spyedFunction).toHaveBeenCalledTimes(3);
-  });
-
-  test("An invalid maxEntries throws when building", () => {
-    expect(() => buildOnce({ maxEntries: 0 })).toThrow(
-      "maxEntries must be a positive integer or Infinity"
-    );
-  });
 });
 
 describe("Execute in parallel Test", () => {

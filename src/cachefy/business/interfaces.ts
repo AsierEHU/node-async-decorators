@@ -69,29 +69,11 @@ export interface CacheStorage {
   delete(key: Key): Promise<void>;
 }
 /**
- * Entry of `LocalCacheStorage`: the value and when it expires (`Infinity` if
- * it never does), in milliseconds since the epoch.
+ * Entry of `LocalCacheStorage`: the value and its expiration timer, if any.
  */
 export interface LocalCacheEntry {
   value: CacheOutput;
-  expiresAt: number;
-}
-
-/**
- * Options of `LocalCacheStorage`. All are optional.
- */
-export interface LocalCacheStorageOptions {
-  /**
-   * Maximum number of entries. When it is exceeded, the least recently used
-   * entry is removed. A positive integer or `Infinity` (default: no limit).
-   */
-  maxEntries?: number;
-  /**
-   * Milliseconds between the sweeps that remove expired entries from memory
-   * (default: 60000). Expired entries are never returned, even before the
-   * sweep removes them.
-   */
-  sweepInterval?: number;
+  timer?: NodeJS.Timeout;
 }
 
 export interface CacheConfiguration<

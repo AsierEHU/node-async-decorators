@@ -15,7 +15,6 @@ export type {
   CacheOptions,
   CacheOptionsRequired,
   CacheOutput,
-  LocalCacheStorageOptions,
   RedisCacheClient,
 } from "./business/interfaces";
 export { LocalCacheStorage } from "./dataAccess/localCacheStorage";

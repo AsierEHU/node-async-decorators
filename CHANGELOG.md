@@ -32,8 +32,6 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
 ### Added
 
 - Decorated functions forward `this`, so they work when assigned as methods. `this` is not part of the context.
-- `LocalCacheStorage` options: `maxEntries` limits the number of results kept, removing the least recently used ones first, and `sweepInterval` sets how often expired results are removed from memory. Its `size` returns the number of results in memory.
-- `buildOnce({ maxEntries })` limits the number of results kept.
 - `ttl` of `0` or less means "never expires" in every storage (Redis used to fail with `ERR invalid expire time`).
 - Circular structures are supported as call parameters (context).
 - Exported types: `Cacheable`, `RedisCacheClient`, the storage interfaces (`CacheStorage`, `BatchStorage`, `TaskQueueRunnerStorage`), the function and output types of each decorator, and the common types (`AsyncFunction`, `Key`, `StorageResult`…).
@@ -58,7 +56,6 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
 
 ### Changed
 
-- `LocalCacheStorage` no longer creates a timer per entry: expiration is checked when reading, and one periodic sweep removes expired results from memory. With 1 million entries with TTL, memory went from ~448 MB to ~128 MB.
 - Dependencies were updated, and `uuid` was replaced by `node:crypto`.
 - The README was reorganized, with a "Common to all decorators" section, typed examples and the requirements.
 - `CHANGELOG.md` is included in the published package.
