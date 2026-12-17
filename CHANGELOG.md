@@ -10,11 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 <!-- Set the release date when publishing (see Releasing in CONTRIBUTING.md). -->
 
-This release modernizes the project (Node.js 22+, strict types) and fixes several bugs found in a full review. It has breaking changes: see [Migrating from 0.2.x](#migrating-from-02x).
+This release modernizes the project (Node.js 24+, strict types) and fixes several bugs found in a full review. It has breaking changes: see [Migrating from 0.2.x](#migrating-from-02x).
 
 ### Breaking changes
 
-- **Node.js >= 22** and npm >= 10 are required (0.2.x supported Node.js >= 8).
+- **Node.js >= 24** and npm >= 10 are required (0.2.x supported Node.js >= 8). Node.js 22 is not supported because it reaches its end of life in April 2027.
 - **`exports` field**: only the package root (`node-async-decorators`) can be imported. Deep imports such as `node-async-decorators/dist/...` fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 - **Options are validated when decorating**: an invalid `concurrency` (not a positive integer or `Infinity`) or a non-finite `ttl` throws. Before, `concurrency: 0` made every call hang. Options set to `undefined` now keep their default value instead of overriding it.
 - **Stricter types**:
@@ -32,6 +32,8 @@ This release modernizes the project (Node.js 22+, strict types) and fixes severa
 ### Added
 
 - Decorated functions forward `this`, so they work when assigned as methods. `this` is not part of the context.
+- `LocalCacheStorage` options: `maxEntries` limits the number of results kept, removing the least recently used ones first, and `sweepInterval` sets how often expired results are removed from memory. Its `size` returns the number of results in memory.
+- `buildOnce({ maxEntries })` limits the number of results kept.
 - `ttl` of `0` or less means "never expires" in every storage (Redis used to fail with `ERR invalid expire time`).
 - Circular structures are supported as call parameters (context).
 - Exported types: `Cacheable`, `RedisCacheClient`, the storage interfaces (`CacheStorage`, `BatchStorage`, `TaskQueueRunnerStorage`), the function and output types of each decorator, and the common types (`AsyncFunction`, `Key`, `StorageResult`…).
@@ -56,6 +58,7 @@ This release modernizes the project (Node.js 22+, strict types) and fixes severa
 
 ### Changed
 
+- `LocalCacheStorage` no longer creates a timer per entry: expiration is checked when reading, and one periodic sweep removes expired results from memory. With 1 million entries with TTL, memory went from ~448 MB to ~128 MB.
 - Dependencies were updated, and `uuid` was replaced by `node:crypto`.
 - The README was reorganized, with a "Common to all decorators" section, typed examples and the requirements.
 - `CHANGELOG.md` is included in the published package.
@@ -63,7 +66,7 @@ This release modernizes the project (Node.js 22+, strict types) and fixes severa
 
 ## Migrating from 0.2.x
 
-1. Use Node.js 22 or newer.
+1. Use Node.js 24 or newer.
 2. Import everything from `node-async-decorators`. If you imported from `node-async-decorators/dist/...`, the same names are exported from the root.
 3. Check your options: `concurrency` must be a positive integer or `Infinity`, and `ttl` a finite number (`0` or less = never expires).
 4. Fix the new type errors:

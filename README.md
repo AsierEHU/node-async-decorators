@@ -61,6 +61,7 @@
   <li><a href="#cachefy">Cachefy</a>
     <ul>
       <li><a href="#cacheable-values">Cacheable values</a></li>
+      <li><a href="#local-storage">Local storage</a></li>
       <li><a href="#redis">Redis</a></li>
     </ul>
   </li>
@@ -92,7 +93,7 @@ npm install -S node-async-decorators
 
 ### Requirements
 
-- **Node.js** >= 22 (tested on Node.js 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8. Upgrading from 0.2.x? See [CHANGELOG.md](CHANGELOG.md#migrating-from-02x).
+- **Node.js** >= 24 (tested on Node.js 24 and 26). Since 0.3.0; earlier 0.2.x releases supported Node.js >= 8. Upgrading from 0.2.x? See [CHANGELOG.md](CHANGELOG.md#migrating-from-02x).
 - **TypeScript** is optional: the package ships compiled CommonJS with type declarations.
 - **[redis](https://www.npmjs.com/package/redis)** >= 6, only if you use `RedisCacheStorage` (see [Redis](#redis)). It is not a dependency of this library: install it yourself.
 
@@ -315,6 +316,30 @@ The `Cacheable<T>` type describes the accepted values.
 
 <br/>
 
+### Local storage
+
+`LocalCacheStorage` is the default storage: it keeps the results in the memory of the process. Expired results are never returned, and a single periodic sweep removes them from memory. Its constructor accepts these optional options:
+
+| Option          | Default    | Description                                                                                                                                  |
+| --------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxEntries`    | `Infinity` | Maximum number of results kept. When it is exceeded, the least recently used result is removed. A positive integer or `Infinity` (no limit). |
+| `sweepInterval` | `60000`    | Milliseconds between the sweeps that remove expired results from memory. Until then, expired results take memory but are never returned.     |
+
+Without `maxEntries`, the memory used grows with each new context until the results expire. Set it for functions called with many different params:
+
+```ts
+import { cachefy, LocalCacheStorage } from "node-async-decorators";
+
+const myCachedAsyncFunc = cachefy(myAsyncFunc, {
+  ttl: 60000,
+  storage: () => new LocalCacheStorage({ maxEntries: 10000 }),
+});
+```
+
+`size` returns the number of results in memory, including expired ones not swept yet.
+
+<br/>
+
 ### Redis
 
 Redis adapter tested with https://www.npmjs.com/package/redis version 6.
@@ -467,7 +492,7 @@ The utils keep the result types: `buildOnce` returns the type of the executed fu
 Will execute the async function once under the same context.
 The context is an array.
 Results are kept in memory by reference, so the same instance is returned for the same context.
-Results are never removed: the memory used by a `buildOnce` instance grows with each new context. Create a new `buildOnce()` when the old results are no longer needed, or use [cachefy](#cachefy) for results that should expire.
+Results never expire. By default they are never removed either, so the memory used by a `buildOnce` instance grows with each new context. Use `buildOnce({ maxEntries })` to keep at most that many results (the least recently used are removed first, and executed again if their context is used again), create a new `buildOnce()` when the old results are no longer needed, or use [cachefy](#cachefy) for results that should expire.
 The parameters of the executed function do not count for the context.
 
 ```ts
