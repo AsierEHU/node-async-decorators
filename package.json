@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "type": "commonjs",
   "engines": {
-    "node": ">=22",
+    "node": ">=24",
     "npm": ">=10"
   },
   "files": [
@@ -55,10 +55,9 @@
     "format": "prettier --ignore-path .gitignore --write \"**/*.+(js|ts|json)\"",
     "format:check": "prettier --ignore-path .gitignore --check \"**/*.+(js|ts|json)\"",
     "lint:package": "npm run build && publint && attw --pack .",
-    "update:dependencies": "npm update --save",
     "prepublishOnly": "npm ci && npm run lint && npm run typecheck && npm run test:unit && npm run build"
   },
-  "author": "Asier López",
+  "author": "Asier L\u00f3pez",
   "license": "MIT",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

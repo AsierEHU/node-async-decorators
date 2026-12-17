@@ -6,7 +6,7 @@ If you have a suggestion, you can also simply [open an issue](https://github.com
 
 ## Requirements
 
-- **Node.js**: the version in [`.nvmrc`](.nvmrc) (currently 26). The library itself supports Node.js >= 22 (see `engines` in `package.json`).
+- **Node.js**: the version in [`.nvmrc`](.nvmrc) (currently 26). The library itself supports Node.js >= 24 (see `engines` in `package.json`).
 - **npm** >= 10.
 - **Redis** (optional): only needed to run the integration tests.
 
@@ -78,7 +78,7 @@ Unit tests collect coverage from `src/` and **fail if coverage drops below 100%*
 6. Push to the branch (`git push origin feature/AmazingFeature`).
 7. Open a pull request. Point out any change that breaks the public API.
 
-Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check, build, package check and audit of the runtime dependencies, unit tests on Node.js 22, 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
+Every pull request runs the CI workflow (`.github/workflows/ci.yml`): lint, type check, format check, build, package check and audit of the runtime dependencies, unit tests on Node.js 24 and 26, and integration tests against a Redis service. All jobs must pass before merging.
 
 ## Releasing
 
