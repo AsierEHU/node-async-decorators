@@ -12,7 +12,7 @@ describe("Local cache storage", () => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("[AI] Storage remove all it's results when TTL has been expired", async () => {
+  test("Storage remove all it's results when TTL has been expired", async () => {
     const cacheStorage = new LocalCacheStorage();
     const spyedFunc = jest.spyOn(cacheStorage, "delete");
     const func = cachefy(asyncSum, {

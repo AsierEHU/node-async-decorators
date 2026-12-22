@@ -55,7 +55,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Original function (for the same context) is called more times if previous batch process has been resolved", async () => {
+  test("Original function (for the same context) is called more times if previous batch process has been resolved", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
@@ -63,7 +63,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Without params' functions use the same context by default", async () => {
+  test("Without params' functions use the same context by default", async () => {
     const spyedFunction = jest.fn(asyncUniqueNumber);
     const func = batchfy(spyedFunction);
     const promise1 = func();
@@ -73,7 +73,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(await promise2).toBe(await promise3);
   });
 
-  test("[AI] Storage remove all it's promises when they have been resolved", async () => {
+  test("Storage remove all it's promises when they have been resolved", async () => {
     const batchStorage = storageFactory();
     const spyedFunc = jest.spyOn(batchStorage, "delete");
     const func = batchfy(asyncSum, {
@@ -85,7 +85,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
+  test("Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
     const sampleObject = new SampleObject();
     const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
     batchfyObject(sampleObject, "asyncSum");
