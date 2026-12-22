@@ -10,35 +10,47 @@ type CacheablePrimitive =
 type CacheableLeaf =
   CacheablePrimitive | Date | RegExp | Error | ArrayBuffer | ArrayBufferView;
 
-/**
- * Values every built-in storage can cache: the types supported by the V8
- * structured clone format used by `RedisCacheStorage`.
- * Functions, symbols and objects with methods map to `never`.
- * Class instances are accepted structurally but come back as plain objects.
- */
-export type Cacheable<T> = T extends CacheableLeaf
-  ? T
-  : // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-    T extends Function | symbol
-    ? never
-    : T extends Map<infer K, infer V>
-      ? Map<Cacheable<K>, Cacheable<V>>
-      : T extends Set<infer V>
-        ? Set<Cacheable<V>>
-        : T extends object
-          ? { [P in keyof T]: Cacheable<T[P]> }
-          : never;
-
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
-export type IsCacheable<T> =
+/**
+ * `true` if `T` holds a value that cannot be cached, `never` otherwise.
+ * `Seen` are the types already being checked, so recursive types end.
+ */
+type HasNonCacheable<T, Seen = never> =
   IsAny<T> extends true
-    ? true
+    ? never
     : unknown extends T
-      ? true
-      : [T] extends [Cacheable<T>]
-        ? true
-        : false;
+      ? never
+      : T extends CacheableLeaf
+        ? never
+        : // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+          T extends Function | symbol
+          ? true
+          : [T] extends [Seen]
+            ? never
+            : T extends ReadonlyMap<infer K, infer V>
+              ? HasNonCacheable<K | V, Seen | T>
+              : T extends ReadonlySet<infer V>
+                ? HasNonCacheable<V, Seen | T>
+                : T extends readonly (infer V)[]
+                  ? HasNonCacheable<V, Seen | T>
+                  : T extends object
+                    ? {
+                        [P in keyof T]-?: HasNonCacheable<T[P], Seen | T>;
+                      }[keyof T]
+                    : true;
+
+export type IsCacheable<T> = [HasNonCacheable<T>] extends [never]
+  ? true
+  : false;
+
+/**
+ * `T` if every built-in storage can cache it, `never` otherwise. The accepted
+ * types are the ones supported by the V8 structured clone format used by
+ * `RedisCacheStorage`: no functions, symbols or objects with methods.
+ * Class instances are accepted structurally but come back as plain objects.
+ */
+export type Cacheable<T> = IsCacheable<T> extends true ? T : never;
 
 /**
  * Resolves to `unknown` when the function result can be cached; otherwise to

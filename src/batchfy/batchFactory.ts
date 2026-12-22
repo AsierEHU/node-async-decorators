@@ -1,11 +1,11 @@
 import {
-  AsyncMethodKeys,
   MethodParams,
   defaultOnError,
   defaultContext,
   defaultContextKey,
   configBuilder,
   proxifyObject,
+  WithAsyncMethod,
 } from "../common";
 import {
   BatchConfiguration,
@@ -66,8 +66,8 @@ export function batchfy<T extends BatchFunc, C = Parameters<T>>(
  *   https://github.com/AsierEHU/node-async-decorators#decorating-object-methods
  */
 export function batchfyObject<
-  T extends object,
-  K extends AsyncMethodKeys<T>,
+  T extends WithAsyncMethod<K>,
+  K extends PropertyKey,
   C = MethodParams<T, K>,
 >(
   target: T,
@@ -114,8 +114,8 @@ export function batchWithDefaultOptions(options: BatchOptionsRequired) {
    * `batchfyObject`.
    */
   function batchfyObject<
-    T extends object,
-    K extends AsyncMethodKeys<T>,
+    T extends WithAsyncMethod<K>,
+    K extends PropertyKey,
     C = MethodParams<T, K>,
   >(target: T, methodName: K, options?: BatchOptions<MethodParams<T, K>, C>) {
     const conf = configBuilder<BatchConfiguration>(options, defaultOptions);

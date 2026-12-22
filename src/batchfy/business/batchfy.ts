@@ -18,7 +18,8 @@ export function buildBatchRunner(
     const { value, found } = storage.get(key);
     if (found) return value;
 
-    const promise = run();
+    // Only promises are stored, even if the function does not return one.
+    const promise = callAsync(run);
     storage.set(key, promise);
     promise
       .finally(() => {

@@ -8,6 +8,7 @@ import {
   SampleObject,
   flushPromises,
   syncThrowing,
+  notReturningPromise,
 } from "../utils";
 
 /**
@@ -99,6 +100,27 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(func(rn1, rn2)).rejects.toThrow("sync error");
     // Not batched/cached: the next call runs again.
     await expect(func(rn1, rn2)).rejects.toThrow("sync error");
+  });
+
+  test("Functions that do not return a promise work as async functions", async () => {
+    const func = batchfy(notReturningPromise);
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn2)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2]);
+    const promise = func(rn1, rn2);
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(rn1 + rn2);
+  });
+
+  test("A class can decorate its own methods in the constructor", async () => {
+    class Counter {
+      constructor(private readonly base: number) {
+        batchfyObject(this, "add", { context: ([number]) => number });
+      }
+      async add(number: number) {
+        return this.base + number;
+      }
+    }
+    await expect(new Counter(rn1).add(rn2)).resolves.toBe(rn1 + rn2);
   });
 
   test("Errors thrown by context or contextKey reject the call", async () => {

@@ -8,6 +8,7 @@ import {
   wait,
   flushPromises,
   syncThrowing,
+  notReturningPromise,
 } from "../utils";
 
 /**
@@ -166,6 +167,29 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await expect(func(rn1, rn2)).rejects.toThrow("sync error");
   });
 
+  test("Functions that do not return a promise work as async functions", async () => {
+    const func = cachefy(notReturningPromise);
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn2)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2]);
+    const promise = func(rn1, rn2);
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(rn1 + rn2);
+  });
+
+  test("A class can decorate its own methods in the constructor", async () => {
+    class Counter {
+      constructor(private readonly base: number) {
+        cachefyObject(this as Counter, "add", {
+          context: ([number]) => number,
+        });
+      }
+      async add(number: number) {
+        return this.base + number;
+      }
+    }
+    await expect(new Counter(rn1).add(rn2)).resolves.toBe(rn1 + rn2);
+  });
+
   test("Errors thrown by context or contextKey reject the call", async () => {
     const error = new Error("context error");
     const throwing = () => {
@@ -284,6 +308,19 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
     expect(onError).toHaveBeenCalledWith(storageError);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Class instances with different content are different contexts", async () => {
+    class User {
+      constructor(public id: number) {}
+    }
+    const spyedFunction = jest.fn(async (user: User) => user.id);
+    const func = cachefy(spyedFunction);
+    await expect(func(new User(rn1))).resolves.toBe(rn1);
+    await flushPromises();
+    await expect(func(new User(rn2))).resolves.toBe(rn2);
+    await expect(func(new User(rn1))).resolves.toBe(rn1);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
   test("Custom context is used to cache calls", async () => {

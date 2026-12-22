@@ -28,6 +28,7 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
   - The key format changed from `<spaceId>_<key>` to `<spaceId>:<key>` (escaped).
   - Entries written by 0.2.x are never read: they count as cache misses and expire on their own.
 - **Context hashing**: functions and symbols are compared by reference. Two different closures with the same source code are no longer the same context.
+  - Class instances are compared by class name and public properties, so instances with different content are no longer the same context.
 
 ### Added
 
@@ -37,10 +38,13 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
 - Exported types: `Cacheable`, `RedisCacheClient`, the storage interfaces (`CacheStorage`, `BatchStorage`, `TaskQueueRunnerStorage`), the function and output types of each decorator, and the common types (`AsyncFunction`, `Key`, `StorageResult`…).
 - `LocalCacheStorage`, `LocalBatchStorage`, `LocalTaskQueueRunnerStorage` and `TaskQueueRunner` are exported.
 - The utils keep the result types: `buildOnce` returns the type of the executed function, and `executeInParallel` / `executeInBatch` return the type of each task.
+- `batchfyObject` and `parallelifyObject` accept `this`, so a class can decorate its own methods. `cachefyObject` needs `this as MyClass`.
 - TSDoc on the public functions.
 
 ### Fixed
 
+- Calls with different params could share a context and get the result of another call: class instances of the same class, `ArrayBuffer`s and strings that contained the separators of the hash.
+- Functions that do not return a promise (possible in JavaScript) made `parallelify` hang and `batchfy` fail. Now they work as async functions.
 - `parallelify` could run more calls than `concurrency` allows.
 - `parallelify` and `executeInParallel` slowed down quadratically with long queues (400,000 queued tasks took ~95 s, now under 1 s).
 - `cachefy` ran `context` and `contextKey` twice per call, so the parameters were hashed twice.
@@ -58,7 +62,7 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
 
 ### Changed
 
-- Dependencies were updated, and `uuid` was replaced by `node:crypto`.
+- Dependencies were updated, and `uuid` and `node-object-hash` were replaced by `node:crypto`. The library has no runtime dependencies.
 - The README was reorganized, with a "Common to all decorators" section, typed examples and the requirements.
 - `CHANGELOG.md` is included in the published package.
 - Added CONTRIBUTING, SECURITY, issue and PR templates, CI with GitHub Actions and Dependabot.

@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import {
   hash,
   configBuilder,
@@ -68,6 +69,100 @@ describe("hash", () => {
   test("Shared (non-circular) references are not treated as circular", () => {
     const shared = { a: 1 };
     expect(hash([shared, shared])).toBe(hash([{ a: 1 }, { a: 1 }]));
+  });
+
+  test("Compares class instances by class and content", () => {
+    class User {
+      constructor(public id: unknown) {}
+    }
+    class Admin extends User {}
+    expect(hash([new User(1)])).toBe(hash([new User(1)]));
+    expect(hash([new User(1)])).not.toBe(hash([new User(2)]));
+    expect(hash([{ user: new User(1) }])).not.toBe(
+      hash([{ user: new User(2) }])
+    );
+    expect(hash([new User(1)])).not.toBe(hash([new Admin(1)]));
+    expect(hash([new User(1)])).not.toBe(hash([{ id: 1 }]));
+  });
+
+  test("Compares instances without public properties by text or by reference", () => {
+    class Secret {
+      readonly #value: number;
+      constructor(value: number) {
+        this.#value = value;
+      }
+      reveal() {
+        return this.#value;
+      }
+    }
+    const secret = new Secret(1);
+    expect(hash([secret])).toBe(hash([secret]));
+    expect(hash([secret])).not.toBe(hash([new Secret(2)]));
+    const url = (path: string) => new URL(path, "http://localhost");
+    expect(hash([url("/a")])).toBe(hash([url("/a")]));
+    expect(hash([url("/a")])).not.toBe(hash([url("/b")]));
+    expect(hash([/a/g])).toBe(hash([/a/g]));
+    expect(hash([/a/g])).not.toBe(hash([/a/i]));
+  });
+
+  test("Strings cannot imitate the structure of other contexts", () => {
+    expect(hash(["a,<:s>:b"])).not.toBe(hash(["a", "b"]));
+    expect(hash(['a","b'])).not.toBe(hash(["a", "b"]));
+    expect(hash([{ 'a":1,"b': 2 }])).not.toBe(hash([{ a: 1, b: 2 }]));
+  });
+
+  test("An own `constructor` property is just data", () => {
+    const build = (id: number) => ({ constructor: { name: "Date" }, id });
+    expect(hash([build(1)])).toBe(hash([build(1)]));
+    expect(hash([build(1)])).not.toBe(hash([build(2)]));
+  });
+
+  test("Objects without prototype or constructor are compared by content", () => {
+    const build = (prototype: object | null, a: number) =>
+      Object.assign(Object.create(prototype) as object, { a });
+    expect(hash([build(null, 1)])).toBe(hash([{ a: 1 }]));
+    // Plain objects of another realm.
+    expect(hash([runInNewContext("({ a: 1 })")])).toBe(hash([{ a: 1 }]));
+    const bare = Object.create(null) as object;
+    expect(hash([build(bare, 1)])).toBe(hash([build(bare, 1)]));
+    expect(hash([build(bare, 1)])).not.toBe(hash([build(bare, 2)]));
+  });
+
+  test("Compares binary data by type and bytes", () => {
+    const bytes = (value: number) => new Uint8Array([value]);
+    expect(hash([bytes(1).buffer])).toBe(hash([bytes(1).buffer]));
+    expect(hash([bytes(1).buffer])).not.toBe(hash([bytes(2).buffer]));
+    expect(hash([bytes(1)])).not.toBe(hash([bytes(2)]));
+    expect(hash([bytes(1)])).not.toBe(hash([new Int8Array([1])]));
+    expect(hash([bytes(1)])).not.toBe(hash([[1]]));
+  });
+
+  test("Compares errors by content, without the stack", () => {
+    const build = (message: string, code: number) =>
+      Object.assign(new Error(message), { code });
+    expect(hash([build("a", 1)])).toBe(hash([build("a", 1)]));
+    expect(hash([build("a", 1)])).not.toBe(hash([build("b", 1)]));
+    expect(hash([build("a", 1)])).not.toBe(hash([build("a", 2)]));
+  });
+
+  test("Different primitives give different keys and 0 equals -0", () => {
+    const values = [1, "1", BigInt(1), true, "true", null, undefined, NaN];
+    const keys = values.map((value) => hash([value]));
+    expect(new Set(keys).size).toBe(values.length);
+    expect(hash([0])).toBe(hash([-0]));
+    expect(hash([new Date(NaN)])).toBe(hash([new Date(NaN)]));
+  });
+
+  test("References are not shared between processes", () => {
+    const context = [() => 1];
+    let otherProcessHash: typeof hash | undefined;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const other = require("../../src/common") as { hash: typeof hash };
+      otherProcessHash = other.hash;
+    });
+    expect(otherProcessHash?.(["a"])).toBe(hash(["a"]));
+    expect(otherProcessHash?.(context)).not.toBe(hash(context));
   });
 });
 
@@ -163,5 +258,12 @@ describe("callAsync", () => {
       throw error;
     });
     await expect(promise).rejects.toThrow(error);
+  });
+
+  test("Turns a value that is not a promise into a resolved promise", async () => {
+    const notAsync = (() => 1) as unknown as () => Promise<number>;
+    const promise = callAsync(notAsync);
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(1);
   });
 });
