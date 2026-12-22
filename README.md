@@ -121,12 +121,30 @@ By default the params of each call are hashed to get its context:
 
 - Objects, arrays, `Map` and `Set` are compared by content (the order of object keys matters).
 - Circular structures are supported.
-- Functions and symbols are compared by reference: the same function is the same context, two different closures are not.
+- Class instances are compared by class name and public properties. Private `#fields` cannot be read: if they matter, use the `context` option. Instances without public properties are compared by their `toString()` (like `URL`) or, if they do not define it, by reference.
+- Functions and symbols are compared by reference: the same function is the same context, two different closures are not. References are never shared between processes, even with the same Redis `spaceId`.
 - `0` and `-0` are the same context.
 
 ### Decorating object methods
 
 `batchfyObject`, `cachefyObject` and `parallelifyObject` replace the method of the given instance (they modify it) and only accept the name of an async method (TypeScript rejects other keys). Each instance gets its own storage.
+
+A class can decorate its own methods in its constructor. `cachefyObject` needs the class name there, because TypeScript cannot check that the result is cacheable through `this`:
+
+```ts
+class Users {
+  constructor() {
+    batchfyObject(this, "list");
+    cachefyObject(this as Users, "get", { ttl: 1000 });
+  }
+  async list() {
+    /* ... */
+  }
+  async get(id: number) {
+    /* ... */
+  }
+}
+```
 
 Decorated functions forward `this`, so they also work when assigned as methods. `this` is not part of the context: a decorated function shared by several instances (for example, assigned on a prototype) shares its batches, cache and queues between them. Use the `*Object` variants to decorate each instance separately.
 
@@ -304,14 +322,14 @@ Besides the [common options](#common-options), cachefy has:
 
 `cachefy` and `cachefyObject` only accept functions whose result can be cached by every built-in storage, so switching between `LocalCacheStorage` and `RedisCacheStorage` never changes what compiles. The accepted types are the ones supported by the [`node:v8` serialization](https://nodejs.org/api/v8.html#serialization-api) (structured clone) used by `RedisCacheStorage`:
 
-- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, interfaces, arrays, nested structures and circular references.
-- ✅ `Date`, `RegExp`, `Map`, `Set`, `Error`, typed arrays and `Buffer`.
+- ✅ Primitives (including `bigint`, `undefined` and `NaN`), plain objects, interfaces, arrays, nested structures, recursive types and circular references.
+- ✅ `Date`, `RegExp`, `Map`, `Set` (also `ReadonlyMap` and `ReadonlySet`), `Error`, typed arrays and `Buffer`.
 - ❌ Functions, symbols, promises and objects with methods: TypeScript rejects them at compile time (`cachefyObject` only accepts the names of async methods whose result is cacheable).
 - ⚠️ Class instances are accepted, but `RedisCacheStorage` returns them as plain objects (their prototype and methods are lost).
 
 `LocalCacheStorage` keeps results by reference (no serialization, for performance), so a cache hit returns the same object: avoid mutating cached results. `RedisCacheStorage` returns a fresh copy on each hit.
 If a value cannot be serialized at runtime (e.g. the type check was bypassed), the result is returned but not cached, and `onError` is called. If a stored entry cannot be read (for example, one written by a previous version of this library), it counts as a cache miss and `onError` is called.
-The `Cacheable<T>` type describes the accepted values.
+The `Cacheable<T>` type is `T` if it can be cached, and `never` otherwise.
 
 <br/>
 

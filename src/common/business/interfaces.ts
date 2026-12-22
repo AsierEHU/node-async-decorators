@@ -5,16 +5,17 @@
 export type AsyncFunction = (...params: never[]) => Promise<unknown>;
 
 /**
- * Any function, sync or async.
- */
-export type AnyFunction = (...params: never[]) => unknown;
-
-/**
  * Keys of `T` whose value is an async method.
  */
 export type AsyncMethodKeys<T> = {
   [K in keyof T]-?: T[K] extends AsyncFunction ? K : never;
 }[keyof T];
+
+/**
+ * Object whose property `K` is an async method. Unlike `AsyncMethodKeys`, it
+ * also accepts `this` inside a class.
+ */
+export type WithAsyncMethod<K extends PropertyKey> = Record<K, AsyncFunction>;
 
 export type Key = string;
 

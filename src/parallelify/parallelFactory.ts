@@ -1,11 +1,11 @@
 import {
-  AsyncMethodKeys,
   MethodParams,
   defaultOnError,
   defaultContext,
   defaultContextKey,
   configBuilder,
   proxifyObject,
+  WithAsyncMethod,
 } from "../common";
 import { parallelify as baseParallelify } from "./business/parallelify";
 import {
@@ -67,8 +67,8 @@ export function parallelify<T extends ParallelFunc, C = Parameters<T>>(
  *   https://github.com/AsierEHU/node-async-decorators#decorating-object-methods
  */
 export function parallelifyObject<
-  T extends object,
-  K extends AsyncMethodKeys<T>,
+  T extends WithAsyncMethod<K>,
+  K extends PropertyKey,
   C = MethodParams<T, K>,
 >(
   target: T,
@@ -115,8 +115,8 @@ export function parallelWithDefaultOptions(options: ParallelOptionsRequired) {
    * `parallelifyObject`.
    */
   function parallelifyObject<
-    T extends object,
-    K extends AsyncMethodKeys<T>,
+    T extends WithAsyncMethod<K>,
+    K extends PropertyKey,
     C = MethodParams<T, K>,
   >(
     target: T,

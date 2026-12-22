@@ -10,4 +10,5 @@ export type {
   Key,
   MethodParams,
   StorageResult,
+  WithAsyncMethod,
 } from "./common";

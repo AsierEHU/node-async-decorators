@@ -10,6 +10,7 @@ import {
   flushPromises,
   wait,
   syncThrowing,
+  notReturningPromise,
 } from "../utils";
 
 /**
@@ -158,6 +159,27 @@ export const runParallelTestsSuite = (
     const func = parallelify(asyncSum, { contextKey: () => "test" });
     await expect(throwingFunc(rn1, rn2)).rejects.toThrow("sync error");
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+  });
+
+  test("Functions that do not return a promise work as async functions", async () => {
+    const func = parallelify(notReturningPromise);
+    const results = await Promise.all([func(rn1, rn2), func(rn1, rn2)]);
+    expect(results).toEqual([rn1 + rn2, rn1 + rn2]);
+    const promise = func(rn1, rn2);
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(rn1 + rn2);
+  });
+
+  test("A class can decorate its own methods in the constructor", async () => {
+    class Counter {
+      constructor(private readonly base: number) {
+        parallelifyObject(this, "add", { context: ([number]) => number });
+      }
+      async add(number: number) {
+        return this.base + number;
+      }
+    }
+    await expect(new Counter(rn1).add(rn2)).resolves.toBe(rn1 + rn2);
   });
 
   test("Errors thrown by context or contextKey reject the call", async () => {

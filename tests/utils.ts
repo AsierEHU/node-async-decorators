@@ -113,6 +113,12 @@ export function syncThrowing(
 }
 
 /**
+ * Declared as async but returns a plain value (possible in JavaScript).
+ */
+export const notReturningPromise = ((number1: number, number2: number) =>
+  number1 + number2) as unknown as typeof asyncSum;
+
+/**
  * Create a new instance in each test: the *Object decorators modify it.
  */
 export class SampleObject {

@@ -29,7 +29,7 @@ export function cachefy<T extends CacheFunc>(
       conf.onError(error);
     }
 
-    const promise = execute();
+    const promise = callAsync(execute);
     promise
       .then(async (value) => {
         try {
