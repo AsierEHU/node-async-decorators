@@ -104,17 +104,28 @@ function encodeContent(value: object, ancestors: Map<object, number>): string {
     const property = (value as Record<string, unknown>)[key];
     properties += `${JSON.stringify(key)}:${encode(property, ancestors)},`;
   }
+  for (const symbol of Object.getOwnPropertySymbols(value)) {
+    if (!Object.prototype.propertyIsEnumerable.call(value, symbol)) continue;
+    const property = (value as Record<symbol, unknown>)[symbol];
+    properties += `${encodeSymbol(symbol)}:${encode(property, ancestors)},`;
+  }
   return `{${properties}}`;
 }
 
 /**
  * Class instances without public properties (`URL`, `RegExp`, private
- * fields...): their own text representation, or the reference if they have none.
+ * fields...): their own text representation, or the reference if they have none
+ * or it fails.
  */
 function encodeOpaque(value: object): string {
-  // The default representation is detected below.
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string
-  const text = String(value);
+  let text: string;
+  try {
+    // The default representation is detected below.
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
+    text = String(value);
+  } catch {
+    return encodeReference(value);
+  }
   return text.startsWith("[object ")
     ? encodeReference(value)
     : `text(${JSON.stringify(text)})`;

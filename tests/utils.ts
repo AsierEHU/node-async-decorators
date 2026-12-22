@@ -23,6 +23,25 @@ export function flushPromises(): Promise<void> {
   return wait(0);
 }
 
+/**
+ * Runs `callback` and returns the rejections that nobody handled meanwhile.
+ */
+export async function collectUnhandledRejections(
+  callback: () => Promise<void>
+): Promise<unknown[]> {
+  const reasons: unknown[] = [];
+  const listener = (reason: unknown) => reasons.push(reason);
+  process.on("unhandledRejection", listener);
+  try {
+    await callback();
+    // Node.js reports them after running the pending microtasks.
+    await wait(10);
+  } finally {
+    process.off("unhandledRejection", listener);
+  }
+  return reasons;
+}
+
 let count = 0;
 export function uniqueNumber() {
   return count++;

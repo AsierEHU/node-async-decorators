@@ -1,3 +1,4 @@
+import { callAsync } from "../../common";
 import { AsyncTasksResults } from "./interfaces";
 
 /**
@@ -26,10 +27,9 @@ export async function executeInBatch<
 
   const results: unknown[] = [];
   for (const chunk of chunks) {
+    // A synchronous throw must not hide the rejections of the same batch.
     const chunkResults = await Promise.all(
-      chunk.map((asyncFunction) => {
-        return asyncFunction();
-      })
+      chunk.map((asyncFunction) => callAsync(asyncFunction))
     );
     results.push(...chunkResults);
   }

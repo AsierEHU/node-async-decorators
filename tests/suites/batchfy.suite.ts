@@ -5,6 +5,7 @@ import {
   asyncSum,
   asyncRejected,
   asyncUniqueNumber,
+  collectUnhandledRejections,
   SampleObject,
   flushPromises,
   syncThrowing,
@@ -149,6 +150,23 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
       },
     });
     await expect(func(rn1, rn2)).rejects.toThrow(error);
+  });
+
+  test("A storage set error does not leave the rejection of the function unhandled", async () => {
+    const error = new Error("storage error");
+    const func = batchfy(asyncRejected, {
+      storage: () => {
+        const storage = storageFactory();
+        jest.spyOn(storage, "set").mockImplementation(() => {
+          throw error;
+        });
+        return storage;
+      },
+    });
+    const unhandled = await collectUnhandledRejections(async () => {
+      await expect(func(rn1, rn2)).rejects.toThrow(error);
+    });
+    expect(unhandled).toEqual([]);
   });
 
   test("Keeps `this` when the decorated function is used as a method", async () => {

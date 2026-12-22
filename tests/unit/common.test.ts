@@ -216,6 +216,37 @@ describe("hash", () => {
     expect(hash([build(true)])).not.toBe(hash([build(false)]));
   });
 
+  test("Properties with a symbol as key are part of the content", () => {
+    const symbol = Symbol("key");
+    const build = (value: number) => ({ [symbol]: value });
+    expect(hash([build(1)])).toBe(hash([build(1)]));
+    expect(hash([build(1)])).not.toBe(hash([build(2)]));
+    expect(hash([build(1)])).not.toBe(hash([{}]));
+    expect(hash([build(1)])).not.toBe(hash([{ [Symbol("key")]: 1 }]));
+    expect(hash([build(1)])).not.toBe(hash([{ key: 1 }]));
+    // Non-enumerable properties are ignored, as with string keys.
+    const hidden = Object.defineProperty({}, symbol, { value: 1 });
+    expect(hash([hidden])).toBe(hash([{}]));
+  });
+
+  test("Compares by reference objects that cannot be converted to text", () => {
+    class Unprintable {
+      toString(): string {
+        throw new Error("toString error");
+      }
+    }
+    const bare = Object.create(null) as object;
+    const builders = [
+      () => Object.create(bare) as object,
+      () => new Unprintable(),
+    ];
+    for (const build of builders) {
+      const object = build();
+      expect(hash([object])).toBe(hash([object]));
+      expect(hash([object])).not.toBe(hash([build()]));
+    }
+  });
+
   test("References are not shared between processes", () => {
     const context = [() => 1];
     let otherProcessHash: typeof hash | undefined;

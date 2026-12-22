@@ -4,6 +4,7 @@ import {
   asyncSum,
   asyncRejected,
   asyncUniqueNumber,
+  collectUnhandledRejections,
   ParallelCounter,
   syncThrowing,
   wait,
@@ -212,6 +213,21 @@ describe("Execute in batch Test", () => {
     expect(parallelCounter.getParallelFlow()).toStrictEqual([
       1, 2, 1, 0, 1, 2, 1, 0, 1, 0,
     ]);
+  });
+
+  test("A synchronous throw does not leave the rejections of its batch unhandled", async () => {
+    const lastTask = jest.fn(asyncUniqueNumber);
+    const unhandled = await collectUnhandledRejections(async () => {
+      await expect(
+        executeInBatch(
+          [() => asyncRejected(1, 2), () => syncThrowing(1, 2), lastTask],
+          3
+        )
+      ).rejects.toThrow("expected error");
+    });
+    expect(unhandled).toEqual([]);
+    // Same as with an async rejection: the whole batch starts.
+    expect(lastTask).toHaveBeenCalledTimes(1);
   });
 
   test("Results keep the order of the tasks, whatever they take", async () => {
