@@ -1,7 +1,7 @@
 import * as library from "../../src";
 
 describe("Public API", () => {
-  test("Exposes every decorator, factory, storage and util", () => {
+  test("Exposes every decorator, factory, storage and util, and nothing else", () => {
     const expectedFunctions = [
       "cachefy",
       "cachefyObject",
@@ -21,8 +21,9 @@ describe("Public API", () => {
       "executeInBatch",
       "executeInParallel",
     ];
-    for (const name of expectedFunctions) {
-      expect(typeof library[name as keyof typeof library]).toBe("function");
+    expect(Object.keys(library).sort()).toEqual(expectedFunctions.sort());
+    for (const value of Object.values(library)) {
+      expect(typeof value).toBe("function");
     }
   });
 });

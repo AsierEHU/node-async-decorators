@@ -8,6 +8,7 @@ import {
   SampleObject,
   flushPromises,
   syncThrowing,
+  wait,
   notReturningPromise,
 } from "../utils";
 
@@ -172,6 +173,55 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
       await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
       expect(spyedFunction).toHaveBeenCalledTimes(1);
     }
+  });
+
+  test("After a rejection the next call runs again", async () => {
+    const spyedFunction = jest
+      .fn(asyncSum)
+      .mockImplementationOnce(() => asyncRejected(rn1, rn2));
+    const func = batchfy(spyedFunction);
+    await expect(func(rn1, rn2)).rejects.toThrow("expected error");
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
+  });
+
+  test("A finished context does not release the ones still running", async () => {
+    const spyedFunction = jest.fn((time: number) => wait(time));
+    const func = batchfy(spyedFunction);
+    const slow = func(50);
+    await func(1);
+    await Promise.all([slow, func(50)]);
+    expect(spyedFunction.mock.calls).toEqual([[50], [1]]);
+  });
+
+  test("Functions and instances decorated separately do not share executions", async () => {
+    const sum = batchfy(asyncSum);
+    const subtract = batchfy(async (a: number, b: number) => a - b);
+    await expect(
+      Promise.all([sum(rn1, rn2), subtract(rn1, rn2)])
+    ).resolves.toEqual([rn1 + rn2, rn1 - rn2]);
+
+    const objects = [new SampleObject(), new SampleObject()];
+    const spies = objects.map((object) => jest.spyOn(object, "asyncSum"));
+    objects.forEach((object) => batchfyObject(object, "asyncSum"));
+    await Promise.all(objects.map((object) => object.asyncSum(rn1)));
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  test("Functions that use the same storage share executions for the same context", async () => {
+    const batchStorage = storageFactory();
+    const spyedFunction = jest.fn(asyncSum);
+    const func1 = batchfy(asyncSum, { storage: () => batchStorage });
+    const func2 = batchfy(spyedFunction, { storage: () => batchStorage });
+    await Promise.all([func1(rn1, rn2), func2(rn1, rn2)]);
+    expect(spyedFunction).not.toHaveBeenCalled();
+  });
+
+  test("A function can call itself with another context", async () => {
+    const factorial: (n: number) => Promise<number> = batchfy(
+      async (n: number) => (n <= 1 ? 1 : n * (await factorial(n - 1)))
+    );
+    await expect(factorial(5)).resolves.toBe(120);
   });
 
   const storageError = new Error("storage error");

@@ -34,4 +34,33 @@ describe("TaskQueueRunner", () => {
     expect(order).toEqual(Array.from({ length: total }, (_, i) => i));
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
+
+  test("A task can push more tasks, which also respect the concurrency", async () => {
+    const onFinished = jest.fn();
+    const runner = new TaskQueueRunner({ concurrency: 1, onFinished });
+    const events: string[] = [];
+    runner.push(async () => {
+      runner.push(async () => {
+        events.push("inner");
+      });
+      events.push("outer start");
+      await wait(5);
+      events.push("outer end");
+    });
+    await wait(30);
+    expect(events).toEqual(["outer start", "outer end", "inner"]);
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
+  test("Can be used again after finishing", async () => {
+    const onFinished = jest.fn();
+    const runner = new TaskQueueRunner({ concurrency: 2, onFinished });
+    const task = jest.fn(async () => 1);
+    runner.push(task);
+    await flushPromises();
+    runner.push(task);
+    await flushPromises();
+    expect(task).toHaveBeenCalledTimes(2);
+    expect(onFinished).toHaveBeenCalledTimes(2);
+  });
 });

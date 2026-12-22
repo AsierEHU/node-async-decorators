@@ -153,6 +153,69 @@ describe("hash", () => {
     expect(hash([new Date(NaN)])).toBe(hash([new Date(NaN)]));
   });
 
+  test("The structure of arrays, Maps, Sets and objects is part of the key", () => {
+    const contexts = [
+      [],
+      [[]],
+      [[], []],
+      [undefined],
+      [null],
+      [{}],
+      [{ a: undefined }],
+      [new Map()],
+      [new Map([["a", 1]])],
+      [new Set()],
+      [new Set(["a", 1])],
+      [["a", 1]],
+      ["a", 1],
+      [{ a: 1 }],
+      [[1, 2], 3],
+      [1, [2, 3]],
+    ];
+    const keys = contexts.map((context) => hash(context));
+    expect(new Set(keys).size).toBe(contexts.length);
+  });
+
+  test("The order of object keys, Maps and Sets matters", () => {
+    expect(hash([{ a: 1, b: 2 }])).not.toBe(hash([{ b: 2, a: 1 }]));
+    expect(hash([new Set([1, 2])])).not.toBe(hash([new Set([2, 1])]));
+    const entries: [string, number][] = [
+      ["a", 1],
+      ["b", 2],
+    ];
+    expect(hash([new Map(entries)])).not.toBe(
+      hash([new Map([...entries].reverse())])
+    );
+  });
+
+  test("Views of the same buffer are compared by the bytes they show", () => {
+    const bytes = new Uint8Array([1, 2, 1]);
+    expect(hash([bytes.subarray(0, 1)])).toBe(hash([bytes.subarray(2, 3)]));
+    expect(hash([bytes.subarray(0, 1)])).not.toBe(hash([bytes.subarray(1, 2)]));
+  });
+
+  test("Invalid Unicode strings are not mixed up", () => {
+    // Both would be encoded as the same replacement character in UTF-8.
+    expect(hash(["\ud800"])).not.toBe(hash(["\ud801"]));
+  });
+
+  test("Compares the cause of errors", () => {
+    const build = (cause: unknown) => new Error("a", { cause });
+    expect(hash([build(1)])).toBe(hash([build(1)]));
+    expect(hash([build(1)])).not.toBe(hash([build(2)]));
+  });
+
+  test("Circular references to different ancestors are different", () => {
+    const build = (toRoot: boolean) => {
+      const child: { ref?: unknown } = {};
+      const root = { child };
+      child.ref = toRoot ? root : child;
+      return root;
+    };
+    expect(hash([build(true)])).toBe(hash([build(true)]));
+    expect(hash([build(true)])).not.toBe(hash([build(false)]));
+  });
+
   test("References are not shared between processes", () => {
     const context = [() => 1];
     let otherProcessHash: typeof hash | undefined;
@@ -186,6 +249,14 @@ describe("configBuilder", () => {
       a: 1,
       b: "custom",
       c: true,
+    });
+  });
+
+  test("Keeps falsy options that are not undefined", () => {
+    expect(configBuilder({ a: 0, b: "", c: false }, defaults)).toEqual({
+      a: 0,
+      b: "",
+      c: false,
     });
   });
 
@@ -231,6 +302,46 @@ describe("proxifyObject", () => {
     expect(await other.add(1)).toBe(11);
   });
 
+  test("Proxies inherited methods and methods with a symbol as name", async () => {
+    const symbol = Symbol("add");
+    class Child extends Counter {
+      async [symbol](n: number) {
+        return this.base - n;
+      }
+    }
+    const child = new Child();
+    proxifyObject(child, "add", (method) => async (n) => (await method(n)) * 2);
+    proxifyObject(
+      child,
+      symbol,
+      (method) => async (n) => (await method(n)) * 3
+    );
+    expect(await child.add(1)).toBe(22);
+    expect(await child[symbol](1)).toBe(27);
+  });
+
+  test("Proxying the same method twice composes both proxies", async () => {
+    const counter = new Counter();
+    proxifyObject(
+      counter,
+      "add",
+      (method) => async (n) => (await method(n)) * 2
+    );
+    proxifyObject(
+      counter,
+      "add",
+      (method) => async (n) => (await method(n)) + 1
+    );
+    expect(await counter.add(1)).toBe(23);
+  });
+
+  test("Throws if the object is frozen", () => {
+    const counter = Object.freeze(new Counter());
+    expect(() => proxifyObject(counter, "add", (method) => method)).toThrow(
+      TypeError
+    );
+  });
+
   test("Throws if the property is not a function", () => {
     const counter = new Counter();
     expect(() =>
@@ -263,6 +374,21 @@ describe("callAsync", () => {
   test("Turns a value that is not a promise into a resolved promise", async () => {
     const notAsync = (() => 1) as unknown as () => Promise<number>;
     const promise = callAsync(notAsync);
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(1);
+  });
+
+  test("Rejects with the thrown value even if it is not an Error", async () => {
+    const promise = callAsync((): Promise<number> => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw "text";
+    });
+    await expect(promise).rejects.toBe("text");
+  });
+
+  test("Resolves promise-like objects", async () => {
+    const thenable = { then: (resolve: (value: number) => void) => resolve(1) };
+    const promise = callAsync(() => thenable as unknown as Promise<number>);
     expect(promise).toBeInstanceOf(Promise);
     await expect(promise).resolves.toBe(1);
   });

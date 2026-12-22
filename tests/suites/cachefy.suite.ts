@@ -1,4 +1,6 @@
+import { LocalBatchStorage } from "../../src/batchfy";
 import { cacheWithDefaultOptions, CacheStorage } from "../../src/cachefy";
+import { defaultContextKey } from "../../src/common";
 import {
   uniqueNumber,
   asyncSum,
@@ -323,6 +325,36 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
+  test("The function still works when the storage cannot be read or written", async () => {
+    const onError = jest.fn();
+    const func = cachefy(asyncSum, {
+      storage: () => {
+        const storage = failingStorage("get")();
+        // Custom storages may also throw synchronously.
+        jest.spyOn(storage, "set").mockImplementation(() => {
+          throw storageError;
+        });
+        return storage;
+      },
+      onError,
+    });
+    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    expect(onError.mock.calls).toEqual([[storageError], [storageError]]);
+  });
+
+  test("Errors releasing a shared execution are reported with onError", async () => {
+    const error = new Error("batch delete error");
+    jest.spyOn(LocalBatchStorage.prototype, "delete").mockImplementation(() => {
+      throw error;
+    });
+    const onError = jest.fn();
+    const func = cachefy(asyncSum, { onError });
+    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
+    await flushPromises();
+    expect(onError).toHaveBeenCalledWith(error);
+  });
+
   test("Custom context is used to cache calls", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction, {
@@ -353,6 +385,132 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     // Entries without expiration must be removed by hand.
     const [key] = spyedSet.mock.calls[0] ?? [];
     if (key !== undefined) await cacheStorage.delete(key);
+  });
+
+  test("Results never expire when ttl is negative", async () => {
+    const cacheStorage = storageFactory();
+    const onError = jest.fn();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      ttl: -1,
+      storage: () => cacheStorage,
+      contextKey: () => "negative-ttl",
+      onError,
+    });
+    await func(rn1, rn2);
+    await wait(50);
+    await func(rn1, rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    await cacheStorage.delete("negative-ttl");
+  });
+
+  test("Cache hits do not extend the TTL", async () => {
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, { ttl: 200 });
+    await func(rn1, rn2);
+    await wait(100);
+    await func(rn1, rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+    await wait(150);
+    await func(rn1, rn2);
+    expect(spyedFunction).toHaveBeenCalledTimes(2);
+  });
+
+  test("Falsy results are cached like any other", async () => {
+    for (const value of [undefined, null, false, 0, ""]) {
+      const spyedFunction = jest.fn(async () => value);
+      const func = cachefy(spyedFunction);
+      await expect(func()).resolves.toBe(value);
+      await flushPromises();
+      await expect(func()).resolves.toBe(value);
+      expect(spyedFunction).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("Concurrent calls share the rejection", async () => {
+    const spyedFunction = jest.fn(asyncRejected);
+    const func = cachefy(spyedFunction);
+    const results = await Promise.allSettled([func(rn1, rn2), func(rn1, rn2)]);
+    expect(results.map((result) => result.status)).toEqual([
+      "rejected",
+      "rejected",
+    ]);
+    expect(spyedFunction).toHaveBeenCalledTimes(1);
+  });
+
+  test("Functions and instances decorated separately do not share results", async () => {
+    const sum = cachefy(asyncSum);
+    const subtract = cachefy(async (a: number, b: number) => a - b);
+    await expect(sum(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await flushPromises();
+    await expect(subtract(rn1, rn2)).resolves.toBe(rn1 - rn2);
+
+    const cached = new SampleObject();
+    const other = new SampleObject();
+    const spyedOther = jest.spyOn(other, "asyncSum");
+    cachefyObject(cached, "asyncSum");
+    cachefyObject(other, "asyncSum");
+    await cached.asyncSum(rn1);
+    await flushPromises();
+    await other.asyncSum(rn1);
+    expect(spyedOther).toHaveBeenCalledTimes(1);
+  });
+
+  test("Functions that use the same storage share results for the same context", async () => {
+    const cacheStorage = storageFactory();
+    const spyedFunction = jest.fn(asyncSum);
+    const func1 = cachefy(asyncSum, { storage: () => cacheStorage });
+    const func2 = cachefy(spyedFunction, { storage: () => cacheStorage });
+    await func1(rn1, rn2);
+    await flushPromises();
+    await expect(func2(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    expect(spyedFunction).not.toHaveBeenCalled();
+  });
+
+  test("Deleting a key from the storage only invalidates that context", async () => {
+    const cacheStorage = storageFactory();
+    const spyedFunction = jest.fn(asyncSum);
+    const func = cachefy(spyedFunction, {
+      storage: () => cacheStorage,
+      contextKey: String,
+    });
+    await Promise.all([func(1, 1), func(2, 2)]);
+    await flushPromises();
+    await cacheStorage.delete("1,1");
+    await Promise.all([func(1, 1), func(2, 2)]);
+    expect(spyedFunction.mock.calls).toEqual([
+      [1, 1],
+      [2, 2],
+      [1, 1],
+    ]);
+  });
+
+  test("context and contextKey run once per call (hit or miss)", async () => {
+    const context = jest.fn((params: number[]) => params);
+    const contextKey = jest.fn(defaultContextKey);
+    const func = cachefy(asyncSum, { context, contextKey });
+    await func(rn1, rn2);
+    await func(rn1, rn2);
+    expect(context).toHaveBeenCalledTimes(2);
+    expect(contextKey).toHaveBeenCalledTimes(2);
+  });
+
+  test("Storage: missing keys are not found and deleting them is not an error", async () => {
+    const cacheStorage = storageFactory();
+    expect((await cacheStorage.get("missing")).found).toBe(false);
+    await expect(cacheStorage.delete("missing")).resolves.toBeUndefined();
+  });
+
+  test("Storage: setting a key again replaces its value and its TTL", async () => {
+    const cacheStorage = storageFactory();
+    await cacheStorage.set("key", 1, 50);
+    await cacheStorage.set("key", 2, 0);
+    await wait(100);
+    expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
+    await cacheStorage.set("key", 3, 50);
+    await wait(100);
+    expect((await cacheStorage.get("key")).found).toBe(false);
   });
 
   test("cacheWithDefaultOptions applies its ttl and lets each call override it", async () => {

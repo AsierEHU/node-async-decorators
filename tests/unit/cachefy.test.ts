@@ -1,44 +1,10 @@
 import { cachefy } from "../../src/cachefy";
 import { LocalCacheStorage } from "../../src/cachefy/dataAccess/localCacheStorage";
-import { LocalBatchStorage } from "../../src/batchfy/dataAccess/localBatchStorage";
-import { defaultContextKey } from "../../src/common";
 import { runCacheTestsSuite } from "../suites/cachefy.suite";
 import { uniqueNumber, asyncSum, wait } from "../utils";
 
 describe("Cache Test (Local storage)", () => {
   runCacheTestsSuite(() => new LocalCacheStorage());
-});
-
-describe("cachefy", () => {
-  const rn1 = uniqueNumber();
-  const rn2 = uniqueNumber();
-
-  test("context and contextKey run once per call (hit or miss)", async () => {
-    const context = jest.fn((params: number[]) => params);
-    const contextKey = jest.fn(defaultContextKey);
-    const func = cachefy(asyncSum, { ttl: 100, context, contextKey });
-    await func(rn1, rn2);
-    await func(rn1, rn2);
-    expect(context).toHaveBeenCalledTimes(2);
-    expect(contextKey).toHaveBeenCalledTimes(2);
-    await wait(150);
-  });
-
-  test("Errors releasing a shared execution are reported with onError", async () => {
-    const error = new Error("batch delete error");
-    jest.spyOn(LocalBatchStorage.prototype, "delete").mockImplementation(() => {
-      throw error;
-    });
-    const onError = jest.fn();
-    const func = cachefy(asyncSum, {
-      ttl: 0,
-      onError,
-      storage: () => new LocalCacheStorage(),
-    });
-    expect(await func(rn1, rn2)).toBe(rn1 + rn2);
-    await wait(0);
-    expect(onError).toHaveBeenCalledWith(error);
-  });
 });
 
 describe("Local cache storage", () => {
@@ -67,20 +33,18 @@ describe("Local cache storage", () => {
     expect((await cacheStorage.get("key")).value).toBe(value);
   });
 
+  test("Each instance has its own entries", async () => {
+    const storageA = new LocalCacheStorage();
+    const storageB = new LocalCacheStorage();
+    await storageA.set("key", rn1, 0);
+    expect((await storageB.get("key")).found).toBe(false);
+  });
+
   test("An expired timer of a previous value does not delete a newer value of the same key", async () => {
     const cacheStorage = new LocalCacheStorage();
     await cacheStorage.set("key", 1, 50);
     await cacheStorage.delete("key");
     await cacheStorage.set("key", 2, 300);
-    await wait(100);
-    expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
-    await cacheStorage.delete("key");
-  });
-
-  test("Setting a key again replaces its TTL", async () => {
-    const cacheStorage = new LocalCacheStorage();
-    await cacheStorage.set("key", 1, 50);
-    await cacheStorage.set("key", 2, 0);
     await wait(100);
     expect(await cacheStorage.get("key")).toEqual({ value: 2, found: true });
     await cacheStorage.delete("key");

@@ -152,13 +152,73 @@ export const runParallelTestsSuite = (
     expect(parallelCounter.getParallelCount()).toBe(2);
   });
 
-  test("Synchronous errors of the original function reject the call and the queue goes on", async () => {
-    const throwingFunc = parallelify(syncThrowing, {
+  test("Errors of the original function reject only their call and the queue goes on", async () => {
+    const spyedFunction = jest
+      .fn(asyncSum)
+      .mockImplementationOnce(syncThrowing)
+      .mockImplementationOnce(asyncRejected);
+    const func = parallelify(spyedFunction, { contextKey: () => "test" });
+    const results = await Promise.allSettled([
+      func(rn1, rn2),
+      func(rn1, rn2),
+      func(rn1, rn2),
+    ]);
+    expect(results).toEqual([
+      { status: "rejected", reason: new Error("sync error") },
+      { status: "rejected", reason: new Error("expected error") },
+      { status: "fulfilled", value: rn1 + rn2 },
+    ]);
+  });
+
+  test("Calls start in order and each one gets its own result, whatever they take", async () => {
+    const started: number[] = [];
+    const func = parallelify(
+      async (id: number, time: number) => {
+        started.push(id);
+        await wait(time);
+        return id;
+      },
+      { contextKey: () => "test", concurrency: 2 }
+    );
+    const times = [30, 1, 20, 1, 10];
+    const results = await Promise.all(times.map((time, id) => func(id, time)));
+    expect(started).toEqual([0, 1, 2, 3, 4]);
+    expect(results).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  test("Infinity concurrency runs every call at the same time", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
       contextKey: () => "test",
+      concurrency: Infinity,
     });
-    const func = parallelify(asyncSum, { contextKey: () => "test" });
-    await expect(throwingFunc(rn1, rn2)).rejects.toThrow("sync error");
-    await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
+    await Promise.all(Array.from({ length: 20 }, (_, i) => func(i, i)));
+    expect(parallelCounter.getParallelCount()).toBe(20);
+  });
+
+  test("Functions and instances decorated separately have their own queues", async () => {
+    const parallelCounter = new ParallelCounter();
+    const objects = [new SampleObject(), new SampleObject()];
+    for (const object of objects) {
+      parallelCounter.wrapObject(object, "asyncSum");
+      parallelifyObject(object, "asyncSum");
+    }
+    await Promise.all(objects.map((object) => object.asyncSum(rn1)));
+    expect(parallelCounter.getParallelCount()).toBe(2);
+  });
+
+  test("Functions that use the same storage share the queue for the same context", async () => {
+    const parallelCounter = new ParallelCounter();
+    const parallelStorage = storageFactory();
+    const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
+    const func1 = parallelify(wrappedFunction, {
+      storage: () => parallelStorage,
+    });
+    const func2 = parallelify(wrappedFunction, {
+      storage: () => parallelStorage,
+    });
+    await Promise.all([func1(rn1, rn2), func2(rn1, rn2)]);
+    expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
   test("Functions that do not return a promise work as async functions", async () => {
@@ -277,6 +337,20 @@ export const runParallelTestsSuite = (
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
     await flushPromises();
     expect(onError).toHaveBeenCalledWith(storageError);
+  });
+
+  test("The queue keeps working after a storage delete error", async () => {
+    const parallelCounter = new ParallelCounter();
+    const func = parallelify(parallelCounter.wrapFunction(asyncSum), {
+      storage: failingDeleteStorage,
+      onError: () => undefined,
+    });
+    await func(rn1, rn2);
+    await flushPromises();
+    await expect(
+      Promise.all([func(rn1, rn2), func(rn1, rn2)])
+    ).resolves.toEqual([rn1 + rn2, rn1 + rn2]);
+    expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
   test("Custom context shares the queue between different params", async () => {
