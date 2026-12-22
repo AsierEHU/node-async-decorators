@@ -12,7 +12,7 @@ describe("Local cache storage", () => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("Storage remove all it's results when TTL has been expired", async () => {
+  test("[AI] Storage remove all it's results when TTL has been expired", async () => {
     const cacheStorage = new LocalCacheStorage();
     const spyedFunc = jest.spyOn(cacheStorage, "delete");
     const func = cachefy(asyncSum, {
@@ -26,21 +26,21 @@ describe("Local cache storage", () => {
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
-  test("Storage keeps results by reference (no serialization)", async () => {
+  test("[AI] Storage keeps results by reference (no serialization)", async () => {
     const cacheStorage = new LocalCacheStorage();
     const value = { list: [rn1] };
     await cacheStorage.set("key", value, 0);
     expect((await cacheStorage.get("key")).value).toBe(value);
   });
 
-  test("Each instance has its own entries", async () => {
+  test("[AI] Each instance has its own entries", async () => {
     const storageA = new LocalCacheStorage();
     const storageB = new LocalCacheStorage();
     await storageA.set("key", rn1, 0);
     expect((await storageB.get("key")).found).toBe(false);
   });
 
-  test("An expired timer of a previous value does not delete a newer value of the same key", async () => {
+  test("[AI] An expired timer of a previous value does not delete a newer value of the same key", async () => {
     const cacheStorage = new LocalCacheStorage();
     await cacheStorage.set("key", 1, 50);
     await cacheStorage.delete("key");
@@ -50,7 +50,7 @@ describe("Local cache storage", () => {
     await cacheStorage.delete("key");
   });
 
-  test("TTLs longer than the maximum timer delay (~24.8 days) do not expire early", async () => {
+  test("[AI] TTLs longer than the maximum timer delay (~24.8 days) do not expire early", async () => {
     jest.useFakeTimers();
     try {
       const cacheStorage = new LocalCacheStorage();

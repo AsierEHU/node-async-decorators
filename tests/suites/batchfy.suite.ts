@@ -24,7 +24,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("Calls with the same context share one execution and its result", async () => {
+  test("[AI] Calls with the same context share one execution and its result", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     const results = await Promise.all([
@@ -36,7 +36,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Calls with the same context share the rejection", async () => {
+  test("[AI] Calls with the same context share the rejection", async () => {
     const spyedFunction = jest.fn(asyncRejected);
     const func = batchfy(spyedFunction);
     const results = await Promise.allSettled([func(rn1, rn2), func(rn1, rn2)]);
@@ -47,7 +47,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Calls with different contexts run separately", async () => {
+  test("[AI] Calls with different contexts run separately", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     const results = await Promise.all([func(rn1, rn2), func(rn1, rn3)]);
@@ -55,7 +55,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("Original function (for the same context) is called more times if previous batch process has been resolved", async () => {
+  test("[AI] Original function (for the same context) is called more times if previous batch process has been resolved", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
@@ -63,7 +63,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("Without params' functions use the same context by default", async () => {
+  test("[AI] Without params' functions use the same context by default", async () => {
     const spyedFunction = jest.fn(asyncUniqueNumber);
     const func = batchfy(spyedFunction);
     const promise1 = func();
@@ -73,7 +73,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(await promise2).toBe(await promise3);
   });
 
-  test("Storage remove all it's promises when they have been resolved", async () => {
+  test("[AI] Storage remove all it's promises when they have been resolved", async () => {
     const batchStorage = storageFactory();
     const spyedFunc = jest.spyOn(batchStorage, "delete");
     const func = batchfy(asyncSum, {
@@ -85,7 +85,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
-  test("Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
+  test("[AI] Proxy object with batch works -> Original function is only called once (for the same context) until the promise has been resolved", async () => {
     const sampleObject = new SampleObject();
     const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
     batchfyObject(sampleObject, "asyncSum");
@@ -97,14 +97,14 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Synchronous errors of the original function reject the call", async () => {
+  test("[AI] Synchronous errors of the original function reject the call", async () => {
     const func = batchfy(syncThrowing);
     await expect(func(rn1, rn2)).rejects.toThrow("sync error");
     // Not batched/cached: the next call runs again.
     await expect(func(rn1, rn2)).rejects.toThrow("sync error");
   });
 
-  test("Functions that do not return a promise work as async functions", async () => {
+  test("[AI] Functions that do not return a promise work as async functions", async () => {
     const func = batchfy(notReturningPromise);
     const results = await Promise.all([func(rn1, rn2), func(rn1, rn2)]);
     expect(results).toEqual([rn1 + rn2, rn1 + rn2]);
@@ -113,7 +113,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(promise).resolves.toBe(rn1 + rn2);
   });
 
-  test("A class can decorate its own methods in the constructor", async () => {
+  test("[AI] A class can decorate its own methods in the constructor", async () => {
     class Counter {
       constructor(private readonly base: number) {
         batchfyObject(this, "add", { context: ([number]) => number });
@@ -125,7 +125,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(new Counter(rn1).add(rn2)).resolves.toBe(rn1 + rn2);
   });
 
-  test("Errors thrown by context or contextKey reject the call", async () => {
+  test("[AI] Errors thrown by context or contextKey reject the call", async () => {
     const error = new Error("context error");
     const throwing = () => {
       throw error;
@@ -138,7 +138,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     ).rejects.toThrow(error);
   });
 
-  test("Synchronous storage errors reject the call", async () => {
+  test("[AI] Synchronous storage errors reject the call", async () => {
     const error = new Error("storage error");
     const func = batchfy(asyncSum, {
       storage: () => {
@@ -152,7 +152,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(func(rn1, rn2)).rejects.toThrow(error);
   });
 
-  test("A storage set error does not leave the rejection of the function unhandled", async () => {
+  test("[AI] A storage set error does not leave the rejection of the function unhandled", async () => {
     const error = new Error("storage error");
     const func = batchfy(asyncRejected, {
       storage: () => {
@@ -169,7 +169,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(unhandled).toEqual([]);
   });
 
-  test("Keeps `this` when the decorated function is used as a method", async () => {
+  test("[AI] Keeps `this` when the decorated function is used as a method", async () => {
     const object = {
       number: rn1,
       getNumber: batchfy(async function (this: { number: number }) {
@@ -179,12 +179,12 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     await expect(object.getNumber()).resolves.toBe(rn1);
   });
 
-  test("Options set to undefined keep the default values", async () => {
+  test("[AI] Options set to undefined keep the default values", async () => {
     const func = batchfy(asyncSum, { storage: undefined, onError: undefined });
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
   });
 
-  test("Context keys named like Object.prototype properties work as any other key", async () => {
+  test("[AI] Context keys named like Object.prototype properties work as any other key", async () => {
     for (const key of ["constructor", "toString", "__proto__"]) {
       const spyedFunction = jest.fn(asyncSum);
       const func = batchfy(spyedFunction, { contextKey: () => key });
@@ -193,7 +193,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     }
   });
 
-  test("After a rejection the next call runs again", async () => {
+  test("[AI] After a rejection the next call runs again", async () => {
     const spyedFunction = jest
       .fn(asyncSum)
       .mockImplementationOnce(() => asyncRejected(rn1, rn2));
@@ -203,7 +203,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("A finished context does not release the ones still running", async () => {
+  test("[AI] A finished context does not release the ones still running", async () => {
     const spyedFunction = jest.fn((time: number) => wait(time));
     const func = batchfy(spyedFunction);
     const slow = func(50);
@@ -212,7 +212,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction.mock.calls).toEqual([[50], [1]]);
   });
 
-  test("Functions and instances decorated separately do not share executions", async () => {
+  test("[AI] Functions and instances decorated separately do not share executions", async () => {
     const sum = batchfy(asyncSum);
     const subtract = batchfy(async (a: number, b: number) => a - b);
     await expect(
@@ -226,7 +226,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  test("Functions that use the same storage share executions for the same context", async () => {
+  test("[AI] Functions that use the same storage share executions for the same context", async () => {
     const batchStorage = storageFactory();
     const spyedFunction = jest.fn(asyncSum);
     const func1 = batchfy(asyncSum, { storage: () => batchStorage });
@@ -235,7 +235,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).not.toHaveBeenCalled();
   });
 
-  test("A function can call itself with another context", async () => {
+  test("[AI] A function can call itself with another context", async () => {
     const factorial: (n: number) => Promise<number> = batchfy(
       async (n: number) => (n <= 1 ? 1 : n * (await factorial(n - 1)))
     );
@@ -251,7 +251,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     return storage;
   };
 
-  test("Default onError logs storage errors with console.error", async () => {
+  test("[AI] Default onError logs storage errors with console.error", async () => {
     const consoleError = jest
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -261,7 +261,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(consoleError).toHaveBeenCalledWith(storageError);
   });
 
-  test("Custom onError receives storage errors", async () => {
+  test("[AI] Custom onError receives storage errors", async () => {
     const onError = jest.fn();
     const func = batchfy(asyncSum, { storage: failingDeleteStorage, onError });
     await expect(func(rn1, rn2)).resolves.toBe(rn1 + rn2);
@@ -269,7 +269,7 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(onError).toHaveBeenCalledWith(storageError);
   });
 
-  test("Custom context is used to batch calls", async () => {
+  test("[AI] Custom context is used to batch calls", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction, {
       context: (params) => [params[0]],
@@ -279,14 +279,14 @@ export const runBatchTestsSuite = (storageFactory: () => BatchStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("Custom contextKey is used to batch calls", async () => {
+  test("[AI] Custom contextKey is used to batch calls", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction, { contextKey: () => "same-key" });
     await Promise.all([func(rn1, rn2), func(rn2, rn3)]);
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("batchWithDefaultOptions applies its defaults and lets each call override them", async () => {
+  test("[AI] batchWithDefaultOptions applies its defaults and lets each call override them", async () => {
     const onError = jest.fn();
     const overrideOnError = jest.fn();
     const { batchfy } = batchWithDefaultOptions({

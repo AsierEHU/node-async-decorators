@@ -3,7 +3,7 @@ import { SampleObject, asyncSum } from "../utils";
 
 // Storage-agnostic behaviour is covered by tests/suites/batchfy.suite.ts.
 describe("batchfy factory", () => {
-  test("batchfy works with the default configuration", async () => {
+  test("[AI] batchfy works with the default configuration", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = batchfy(spyedFunction);
     const results = await Promise.all([func(1, 2), func(1, 2)]);
@@ -11,7 +11,7 @@ describe("batchfy factory", () => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("batchfyObject works with the default configuration", async () => {
+  test("[AI] batchfyObject works with the default configuration", async () => {
     const object = new SampleObject();
     const spyedFunction = jest.spyOn(object, "asyncSum");
     batchfyObject(object, "asyncSum");

@@ -8,7 +8,7 @@ describe("Parallel Test (Local storage)", () => {
 });
 
 describe("TaskQueueRunner", () => {
-  test("A task that throws synchronously does not block the queue", async () => {
+  test("[AI] A task that throws synchronously does not block the queue", async () => {
     const onFinished = jest.fn();
     const runner = new TaskQueueRunner({ concurrency: 1, onFinished });
     const next = jest.fn(async () => 1);
@@ -21,7 +21,7 @@ describe("TaskQueueRunner", () => {
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
-  test("Runs a large queue in order (FIFO) and finishes once", async () => {
+  test("[AI] Runs a large queue in order (FIFO) and finishes once", async () => {
     const onFinished = jest.fn();
     const runner = new TaskQueueRunner({ concurrency: 3, onFinished });
     const order: number[] = [];
@@ -35,7 +35,7 @@ describe("TaskQueueRunner", () => {
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
-  test("A task can push more tasks, which also respect the concurrency", async () => {
+  test("[AI] A task can push more tasks, which also respect the concurrency", async () => {
     const onFinished = jest.fn();
     const runner = new TaskQueueRunner({ concurrency: 1, onFinished });
     const events: string[] = [];
@@ -52,7 +52,7 @@ describe("TaskQueueRunner", () => {
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
-  test("Can be used again after finishing", async () => {
+  test("[AI] Can be used again after finishing", async () => {
     const onFinished = jest.fn();
     const runner = new TaskQueueRunner({ concurrency: 2, onFinished });
     const task = jest.fn(async () => 1);

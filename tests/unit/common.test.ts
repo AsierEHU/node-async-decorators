@@ -7,23 +7,23 @@ import {
 } from "../../src/common";
 
 describe("hash", () => {
-  test("Returns the same key for equal contexts", () => {
+  test("[AI] Returns the same key for equal contexts", () => {
     expect(hash([1, "a", { b: 2 }])).toBe(hash([1, "a", { b: 2 }]));
   });
 
-  test("Returns different keys for different contexts", () => {
+  test("[AI] Returns different keys for different contexts", () => {
     expect(hash([1, 2])).not.toBe(hash([1, 3]));
   });
 
-  test("Does not sort arrays, so the order of the params matters", () => {
+  test("[AI] Does not sort arrays, so the order of the params matters", () => {
     expect(hash([1, 2])).not.toBe(hash([2, 1]));
   });
 
-  test("Does not coerce types, so 1 and '1' are different contexts", () => {
+  test("[AI] Does not coerce types, so 1 and '1' are different contexts", () => {
     expect(hash([1])).not.toBe(hash(["1"]));
   });
 
-  test("Hashes circular contexts: equal structures give the same key", () => {
+  test("[AI] Hashes circular contexts: equal structures give the same key", () => {
     const build = (value: number) => {
       const node: Record<string, unknown> = { value, list: [] };
       (node.list as unknown[]).push(node);
@@ -37,7 +37,7 @@ describe("hash", () => {
     expect(hash([build(1)])).not.toBe(hash([build(2)]));
   });
 
-  test("Detects circular references through Maps and Sets", () => {
+  test("[AI] Detects circular references through Maps and Sets", () => {
     const viaMap = new Map<string, unknown>();
     viaMap.set("self", viaMap);
     const viaSet = new Set<unknown>();
@@ -47,7 +47,7 @@ describe("hash", () => {
     expect(hash([viaMap])).not.toBe(hash([viaSet]));
   });
 
-  test("Identifies functions by reference, not by source code", () => {
+  test("[AI] Identifies functions by reference, not by source code", () => {
     const build = (value: number) => () => value;
     const fn = build(1);
     expect(hash([fn])).toBe(hash([fn]));
@@ -58,7 +58,7 @@ describe("hash", () => {
     );
   });
 
-  test("Identifies symbols by reference, not by description", () => {
+  test("[AI] Identifies symbols by reference, not by description", () => {
     const symbol = Symbol("a");
     expect(hash([symbol])).toBe(hash([symbol]));
     expect(hash([Symbol("a")])).not.toBe(hash([Symbol("a")]));
@@ -66,12 +66,12 @@ describe("hash", () => {
     expect(hash([Symbol.for("a")])).not.toBe(hash([symbol]));
   });
 
-  test("Shared (non-circular) references are not treated as circular", () => {
+  test("[AI] Shared (non-circular) references are not treated as circular", () => {
     const shared = { a: 1 };
     expect(hash([shared, shared])).toBe(hash([{ a: 1 }, { a: 1 }]));
   });
 
-  test("Compares class instances by class and content", () => {
+  test("[AI] Compares class instances by class and content", () => {
     class User {
       constructor(public id: unknown) {}
     }
@@ -85,7 +85,7 @@ describe("hash", () => {
     expect(hash([new User(1)])).not.toBe(hash([{ id: 1 }]));
   });
 
-  test("Compares instances without public properties by text or by reference", () => {
+  test("[AI] Compares instances without public properties by text or by reference", () => {
     class Secret {
       readonly #value: number;
       constructor(value: number) {
@@ -105,19 +105,19 @@ describe("hash", () => {
     expect(hash([/a/g])).not.toBe(hash([/a/i]));
   });
 
-  test("Strings cannot imitate the structure of other contexts", () => {
+  test("[AI] Strings cannot imitate the structure of other contexts", () => {
     expect(hash(["a,<:s>:b"])).not.toBe(hash(["a", "b"]));
     expect(hash(['a","b'])).not.toBe(hash(["a", "b"]));
     expect(hash([{ 'a":1,"b': 2 }])).not.toBe(hash([{ a: 1, b: 2 }]));
   });
 
-  test("An own `constructor` property is just data", () => {
+  test("[AI] An own `constructor` property is just data", () => {
     const build = (id: number) => ({ constructor: { name: "Date" }, id });
     expect(hash([build(1)])).toBe(hash([build(1)]));
     expect(hash([build(1)])).not.toBe(hash([build(2)]));
   });
 
-  test("Objects without prototype or constructor are compared by content", () => {
+  test("[AI] Objects without prototype or constructor are compared by content", () => {
     const build = (prototype: object | null, a: number) =>
       Object.assign(Object.create(prototype) as object, { a });
     expect(hash([build(null, 1)])).toBe(hash([{ a: 1 }]));
@@ -128,7 +128,7 @@ describe("hash", () => {
     expect(hash([build(bare, 1)])).not.toBe(hash([build(bare, 2)]));
   });
 
-  test("Compares binary data by type and bytes", () => {
+  test("[AI] Compares binary data by type and bytes", () => {
     const bytes = (value: number) => new Uint8Array([value]);
     expect(hash([bytes(1).buffer])).toBe(hash([bytes(1).buffer]));
     expect(hash([bytes(1).buffer])).not.toBe(hash([bytes(2).buffer]));
@@ -137,7 +137,7 @@ describe("hash", () => {
     expect(hash([bytes(1)])).not.toBe(hash([[1]]));
   });
 
-  test("Compares errors by content, without the stack", () => {
+  test("[AI] Compares errors by content, without the stack", () => {
     const build = (message: string, code: number) =>
       Object.assign(new Error(message), { code });
     expect(hash([build("a", 1)])).toBe(hash([build("a", 1)]));
@@ -145,7 +145,7 @@ describe("hash", () => {
     expect(hash([build("a", 1)])).not.toBe(hash([build("a", 2)]));
   });
 
-  test("Different primitives give different keys and 0 equals -0", () => {
+  test("[AI] Different primitives give different keys and 0 equals -0", () => {
     const values = [1, "1", BigInt(1), true, "true", null, undefined, NaN];
     const keys = values.map((value) => hash([value]));
     expect(new Set(keys).size).toBe(values.length);
@@ -153,7 +153,7 @@ describe("hash", () => {
     expect(hash([new Date(NaN)])).toBe(hash([new Date(NaN)]));
   });
 
-  test("The structure of arrays, Maps, Sets and objects is part of the key", () => {
+  test("[AI] The structure of arrays, Maps, Sets and objects is part of the key", () => {
     const contexts = [
       [],
       [[]],
@@ -176,7 +176,7 @@ describe("hash", () => {
     expect(new Set(keys).size).toBe(contexts.length);
   });
 
-  test("The order of object keys, Maps and Sets matters", () => {
+  test("[AI] The order of object keys, Maps and Sets matters", () => {
     expect(hash([{ a: 1, b: 2 }])).not.toBe(hash([{ b: 2, a: 1 }]));
     expect(hash([new Set([1, 2])])).not.toBe(hash([new Set([2, 1])]));
     const entries: [string, number][] = [
@@ -188,24 +188,24 @@ describe("hash", () => {
     );
   });
 
-  test("Views of the same buffer are compared by the bytes they show", () => {
+  test("[AI] Views of the same buffer are compared by the bytes they show", () => {
     const bytes = new Uint8Array([1, 2, 1]);
     expect(hash([bytes.subarray(0, 1)])).toBe(hash([bytes.subarray(2, 3)]));
     expect(hash([bytes.subarray(0, 1)])).not.toBe(hash([bytes.subarray(1, 2)]));
   });
 
-  test("Invalid Unicode strings are not mixed up", () => {
+  test("[AI] Invalid Unicode strings are not mixed up", () => {
     // Both would be encoded as the same replacement character in UTF-8.
     expect(hash(["\ud800"])).not.toBe(hash(["\ud801"]));
   });
 
-  test("Compares the cause of errors", () => {
+  test("[AI] Compares the cause of errors", () => {
     const build = (cause: unknown) => new Error("a", { cause });
     expect(hash([build(1)])).toBe(hash([build(1)]));
     expect(hash([build(1)])).not.toBe(hash([build(2)]));
   });
 
-  test("Circular references to different ancestors are different", () => {
+  test("[AI] Circular references to different ancestors are different", () => {
     const build = (toRoot: boolean) => {
       const child: { ref?: unknown } = {};
       const root = { child };
@@ -216,7 +216,7 @@ describe("hash", () => {
     expect(hash([build(true)])).not.toBe(hash([build(false)]));
   });
 
-  test("Properties with a symbol as key are part of the content", () => {
+  test("[AI] Properties with a symbol as key are part of the content", () => {
     const symbol = Symbol("key");
     const build = (value: number) => ({ [symbol]: value });
     expect(hash([build(1)])).toBe(hash([build(1)]));
@@ -229,7 +229,7 @@ describe("hash", () => {
     expect(hash([hidden])).toBe(hash([{}]));
   });
 
-  test("Compares by reference objects that cannot be converted to text", () => {
+  test("[AI] Compares by reference objects that cannot be converted to text", () => {
     class Unprintable {
       toString(): string {
         throw new Error("toString error");
@@ -247,7 +247,7 @@ describe("hash", () => {
     }
   });
 
-  test("References are not shared between processes", () => {
+  test("[AI] References are not shared between processes", () => {
     const context = [() => 1];
     let otherProcessHash: typeof hash | undefined;
     jest.isolateModules(() => {
@@ -263,11 +263,11 @@ describe("hash", () => {
 describe("configBuilder", () => {
   const defaults = { a: 1, b: "default", c: true };
 
-  test("Returns the default configuration when no options are given", () => {
+  test("[AI] Returns the default configuration when no options are given", () => {
     expect(configBuilder(undefined, defaults)).toBe(defaults);
   });
 
-  test("Overrides only the given options and keeps the rest", () => {
+  test("[AI] Overrides only the given options and keeps the rest", () => {
     expect(configBuilder({ b: "custom" }, defaults)).toEqual({
       a: 1,
       b: "custom",
@@ -275,7 +275,7 @@ describe("configBuilder", () => {
     });
   });
 
-  test("Ignores options set to undefined", () => {
+  test("[AI] Ignores options set to undefined", () => {
     expect(configBuilder({ a: undefined, b: "custom" }, defaults)).toEqual({
       a: 1,
       b: "custom",
@@ -283,7 +283,7 @@ describe("configBuilder", () => {
     });
   });
 
-  test("Keeps falsy options that are not undefined", () => {
+  test("[AI] Keeps falsy options that are not undefined", () => {
     expect(configBuilder({ a: 0, b: "", c: false }, defaults)).toEqual({
       a: 0,
       b: "",
@@ -291,7 +291,7 @@ describe("configBuilder", () => {
     });
   });
 
-  test("Does not mutate the default configuration", () => {
+  test("[AI] Does not mutate the default configuration", () => {
     configBuilder({ a: 2 }, defaults);
     expect(defaults).toEqual({ a: 1, b: "default", c: true });
   });
@@ -306,7 +306,7 @@ describe("proxifyObject", () => {
     }
   }
 
-  test("Replaces the method with the proxied one", async () => {
+  test("[AI] Replaces the method with the proxied one", async () => {
     const counter = new Counter();
     proxifyObject(
       counter,
@@ -316,7 +316,7 @@ describe("proxifyObject", () => {
     expect(await counter.add(1)).toBe(22);
   });
 
-  test("Keeps `this` bound to the original object", async () => {
+  test("[AI] Keeps `this` bound to the original object", async () => {
     const counter = new Counter();
     proxifyObject(counter, "add", (method) => method);
     // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -325,7 +325,7 @@ describe("proxifyObject", () => {
     expect(await add(1)).toBe(101);
   });
 
-  test("Only proxies the given instance, not the prototype", async () => {
+  test("[AI] Only proxies the given instance, not the prototype", async () => {
     const proxied = new Counter();
     const other = new Counter();
     proxifyObject(proxied, "add", () => async () => -1);
@@ -333,7 +333,7 @@ describe("proxifyObject", () => {
     expect(await other.add(1)).toBe(11);
   });
 
-  test("Proxies inherited methods and methods with a symbol as name", async () => {
+  test("[AI] Proxies inherited methods and methods with a symbol as name", async () => {
     const symbol = Symbol("add");
     class Child extends Counter {
       async [symbol](n: number) {
@@ -351,7 +351,7 @@ describe("proxifyObject", () => {
     expect(await child[symbol](1)).toBe(27);
   });
 
-  test("Proxying the same method twice composes both proxies", async () => {
+  test("[AI] Proxying the same method twice composes both proxies", async () => {
     const counter = new Counter();
     proxifyObject(
       counter,
@@ -366,14 +366,14 @@ describe("proxifyObject", () => {
     expect(await counter.add(1)).toBe(23);
   });
 
-  test("Throws if the object is frozen", () => {
+  test("[AI] Throws if the object is frozen", () => {
     const counter = Object.freeze(new Counter());
     expect(() => proxifyObject(counter, "add", (method) => method)).toThrow(
       TypeError
     );
   });
 
-  test("Throws if the property is not a function", () => {
+  test("[AI] Throws if the property is not a function", () => {
     const counter = new Counter();
     expect(() =>
       // Runtime check: the key type is bypassed on purpose.
@@ -381,7 +381,7 @@ describe("proxifyObject", () => {
     ).toThrow("Function notAFunction not found in object");
   });
 
-  test("Throws if the property does not exist", () => {
+  test("[AI] Throws if the property does not exist", () => {
     const counter = new Counter();
     expect(() =>
       proxifyObject(counter, "missing" as never, (method) => method)
@@ -390,11 +390,11 @@ describe("proxifyObject", () => {
 });
 
 describe("callAsync", () => {
-  test("Returns the promise of the function", async () => {
+  test("[AI] Returns the promise of the function", async () => {
     await expect(callAsync(async () => 1)).resolves.toBe(1);
   });
 
-  test("Turns a synchronous throw into a rejection", async () => {
+  test("[AI] Turns a synchronous throw into a rejection", async () => {
     const error = new Error("sync error");
     const promise = callAsync((): Promise<number> => {
       throw error;
@@ -402,14 +402,14 @@ describe("callAsync", () => {
     await expect(promise).rejects.toThrow(error);
   });
 
-  test("Turns a value that is not a promise into a resolved promise", async () => {
+  test("[AI] Turns a value that is not a promise into a resolved promise", async () => {
     const notAsync = (() => 1) as unknown as () => Promise<number>;
     const promise = callAsync(notAsync);
     expect(promise).toBeInstanceOf(Promise);
     await expect(promise).resolves.toBe(1);
   });
 
-  test("Rejects with the thrown value even if it is not an Error", async () => {
+  test("[AI] Rejects with the thrown value even if it is not an Error", async () => {
     const promise = callAsync((): Promise<number> => {
       // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw "text";
@@ -417,7 +417,7 @@ describe("callAsync", () => {
     await expect(promise).rejects.toBe("text");
   });
 
-  test("Resolves promise-like objects", async () => {
+  test("[AI] Resolves promise-like objects", async () => {
     const thenable = { then: (resolve: (value: number) => void) => resolve(1) };
     const promise = callAsync(() => thenable as unknown as Promise<number>);
     expect(promise).toBeInstanceOf(Promise);

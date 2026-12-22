@@ -1,7 +1,7 @@
 import * as library from "../../src";
 
 describe("Public API", () => {
-  test("Exposes every decorator, factory, storage and util, and nothing else", () => {
+  test("[AI] Exposes every decorator, factory, storage and util, and nothing else", () => {
     const expectedFunctions = [
       "cachefy",
       "cachefyObject",

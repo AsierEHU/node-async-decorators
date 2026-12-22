@@ -26,7 +26,7 @@ describe("Cache Test (Redis storage)", () => {
       onError,
     }) as T;
 
-  test("Space ids and keys cannot collide through the separator", async () => {
+  test("[AI] Space ids and keys cannot collide through the separator", async () => {
     const id = Date.now();
     for (const separator of ["_", ":"]) {
       const storageA = new RedisCacheStorage({
@@ -40,7 +40,7 @@ describe("Cache Test (Redis storage)", () => {
     }
   });
 
-  test("Cache hits return a copy, so mutating a result does not change the cache", async () => {
+  test("[AI] Cache hits return a copy, so mutating a result does not change the cache", async () => {
     const func = redisCachefy(async (n: number) => ({ list: [n] }));
     await func(1);
     await flushPromises();
@@ -51,7 +51,7 @@ describe("Cache Test (Redis storage)", () => {
     expect(hit2).not.toBe(hit1);
   });
 
-  test("Results that cannot be serialized are returned but not cached, and onError is called", async () => {
+  test("[AI] Results that cannot be serialized are returned but not cached, and onError is called", async () => {
     const onError = jest.fn();
     // Runtime path: the compile-time Cacheable check is bypassed on purpose.
     const spyedFunction = jest.fn(async (n: number) => ({ n, fn: () => n }));
@@ -65,7 +65,7 @@ describe("Cache Test (Redis storage)", () => {
     expect(onError).toHaveBeenCalled();
   });
 
-  test("Entries in an unreadable format (e.g. old JSON entries) count as a miss and call onError", async () => {
+  test("[AI] Entries in an unreadable format (e.g. old JSON entries) count as a miss and call onError", async () => {
     const spaceId = `legacy-${Date.now()}`;
     const onError = jest.fn();
     const spyedFunction = jest.fn(asyncSum);

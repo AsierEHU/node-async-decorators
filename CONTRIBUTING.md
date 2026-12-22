@@ -67,6 +67,8 @@ To use another Redis, copy `.env.example` to `.env` and fill in `REDIS_HOST`, `R
 - `tests/integration/`: tests that need external services (Redis).
 - `tests/utils.ts`: shared helpers (`asyncSum`, `asyncRejected`, `asyncUniqueNumber`, `SampleObject` (create one per test), `wait`...).
 
+Tests created or modified by an AI assistant start with `[AI]` in their title. Run only those with `npm run test:unit -- --coverage=false -t "\[AI\]"`.
+
 ## Pull requests
 
 1. Fork the project.
