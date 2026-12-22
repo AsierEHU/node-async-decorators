@@ -119,9 +119,9 @@ Options are validated when decorating: an invalid value throws an error. Options
 
 By default the params of each call are hashed to get its context:
 
-- Objects, arrays, `Map` and `Set` are compared by content (the order of object keys matters).
+- Objects, arrays, `Map` and `Set` are compared by content (the order of object keys matters, and keys can be symbols).
 - Circular structures are supported.
-- Class instances are compared by class name and public properties. Private `#fields` cannot be read: if they matter, use the `context` option. Instances without public properties are compared by their `toString()` (like `URL`) or, if they do not define it, by reference.
+- Class instances are compared by class name and public properties. Private `#fields` cannot be read: if they matter, use the `context` option. Instances without public properties are compared by their `toString()` (like `URL`) or, if they do not define it or it throws, by reference.
 - Functions and symbols are compared by reference: the same function is the same context, two different closures are not. References are never shared between processes, even with the same Redis `spaceId`.
 - `0` and `-0` are the same context.
 

@@ -20,7 +20,7 @@ export function buildBatchRunner(
 
     // Only promises are stored, even if the function does not return one.
     const promise = callAsync(run);
-    storage.set(key, promise);
+    // Before `storage.set`: if it throws, the promise is already handled.
     promise
       .finally(() => {
         try {
@@ -32,6 +32,7 @@ export function buildBatchRunner(
       .catch(() => {
         return;
       });
+    storage.set(key, promise);
     return promise;
   };
 }

@@ -55,6 +55,9 @@ This release modernizes the project (Node.js 24+, strict types) and fixes severa
   - TTLs longer than ~24.8 days expired immediately.
   - Its timers kept the process alive.
 - `RedisCacheStorage` failed with non-integer TTLs, and two `spaceId`s could share keys (`a_b` + `c` vs `a` + `b_c`).
+- Objects that only differ in properties with a symbol as key shared the same context.
+- Hashing an object that cannot be converted to text (for example, `Object.create(Object.create(null))`) rejected the call. Now it is compared by reference.
+- `executeInBatch` left an unhandled rejection, which ends the process, if a task rejected and another one of the same batch threw synchronously. `batchfy` did the same if a custom storage threw in `set` and the function rejected.
 - `executeInBatch` with `NaN` as batch size returned an empty array instead of rejecting.
 - The `redis` types no longer leak into the published declarations: `redis` is not a dependency, and `RedisCacheStorage` accepts any client matching `RedisCacheClient`.
 - The published declarations no longer need `@types/node`: TypeScript projects without it failed with `Cannot find namespace 'NodeJS'` when `skipLibCheck` was off.
