@@ -14,14 +14,14 @@ describe("Execute once Test", () => {
   const rn1 = uniqueNumber();
   const rn2 = uniqueNumber();
 
-  test("[AI] Execute once function returns expected right results", async () => {
+  test("Execute once function returns expected right results", async () => {
     const once = buildOnce();
     const resultReal = await asyncSum(rn1, rn2);
     const result = await once(() => asyncSum(rn1, rn2), []);
     expect(result).toEqual(resultReal);
   });
 
-  test("[AI] Execute once function returns expected exception results", async () => {
+  test("Execute once function returns expected exception results", async () => {
     expect.assertions(1);
     const once = buildOnce();
     try {
@@ -34,7 +34,7 @@ describe("Execute once Test", () => {
     }
   });
 
-  test("[AI] Original function is only called once (for the same context)", async () => {
+  test("Original function is only called once (for the same context)", async () => {
     const once = buildOnce();
     const spyedFunction = jest.fn(asyncSum);
     await Promise.all([
@@ -57,7 +57,7 @@ describe("Execute once Test", () => {
     expect(result2).toBe(client);
   });
 
-  test("[AI] Original function is called as many times as different contexts", async () => {
+  test("Original function is called as many times as different contexts", async () => {
     const once = buildOnce();
     const spyedFunction = jest.fn(asyncSum);
     await Promise.all([
@@ -106,14 +106,14 @@ describe("Execute in parallel Test", () => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("[AI] Execute in parallel function returns expected right results", async () => {
+  test("Execute in parallel function returns expected right results", async () => {
     const tasks = [() => asyncSum(rn1, rn2), () => asyncSum(rn1, rn2)];
     const resultReal = await Promise.all(tasks.map((task) => task()));
     const result = await executeInParallel(tasks, 2);
     expect(result).toEqual(resultReal);
   });
 
-  test("[AI] Execute in parallel function returns expected exception results", async () => {
+  test("Execute in parallel function returns expected exception results", async () => {
     expect.assertions(1);
     const tasks = [() => asyncSum(rn1, rn2), () => asyncRejected(rn1, rn2)];
     try {
@@ -124,7 +124,7 @@ describe("Execute in parallel Test", () => {
     }
   });
 
-  test("[AI] The max number of running tasks at the same time is 2", async () => {
+  test("The max number of running tasks at the same time is 2", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const tasks = [
@@ -180,14 +180,14 @@ describe("Execute in batch Test", () => {
   const rn2 = uniqueNumber();
   const rn3 = uniqueNumber();
 
-  test("[AI] Execute in batch function returns expected right results", async () => {
+  test("Execute in batch function returns expected right results", async () => {
     const tasks = [() => asyncSum(rn1, rn2), () => asyncSum(rn1, rn2)];
     const resultReal = await Promise.all(tasks.map((task) => task()));
     const result = await executeInBatch(tasks, 2);
     expect(result).toEqual(resultReal);
   });
 
-  test("[AI] Execute in batch function returns expected exception results", async () => {
+  test("Execute in batch function returns expected exception results", async () => {
     expect.assertions(1);
     const tasks = [() => asyncSum(rn1, rn2), () => asyncRejected(rn1, rn2)];
     try {
@@ -198,7 +198,7 @@ describe("Execute in batch Test", () => {
     }
   });
 
-  test("[AI] The max number of running tasks is 2 at the same time", async () => {
+  test("The max number of running tasks is 2 at the same time", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const tasks = [

@@ -55,7 +55,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Original function is only called once (for the same context) until the TTL has expired", async () => {
+  test("Original function is only called once (for the same context) until the TTL has expired", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction);
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
@@ -64,7 +64,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(1);
   });
 
-  test("[AI] Original function (for the same context) is called more times if promise and TTL has expired", async () => {
+  test("Original function (for the same context) is called more times if promise and TTL has expired", async () => {
     const spyedFunction = jest.fn(asyncSum);
     const func = cachefy(spyedFunction, { ttl: 200 });
     await Promise.all([func(rn1, rn2), func(rn1, rn2), func(rn1, rn2)]);
@@ -75,7 +75,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunction).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Without params' functions use the same context by default", async () => {
+  test("Without params' functions use the same context by default", async () => {
     const spyedFunction = jest.fn(asyncUniqueNumber);
     const func = cachefy(spyedFunction);
     const promise1 = func();
@@ -85,7 +85,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(await promise2).toBe(await promise3);
   });
 
-  test("[AI] Storage is only called twice (for the same context) until the TTL has expired", async () => {
+  test("Storage is only called twice (for the same context) until the TTL has expired", async () => {
     const cacheStorage = storageFactory();
     const spyedFunc = jest.spyOn(cacheStorage, "get");
     const func = cachefy(asyncSum, {
@@ -98,7 +98,7 @@ export const runCacheTestsSuite = (storageFactory: () => CacheStorage) => {
     expect(spyedFunc).toHaveBeenCalledTimes(2);
   });
 
-  test("[AI] Proxy object with cache works -> Original function is only called once (for the same context) until the TTL has expired", async () => {
+  test("Proxy object with cache works -> Original function is only called once (for the same context) until the TTL has expired", async () => {
     const sampleObject = new SampleObject();
     const spyedFunction = jest.spyOn(sampleObject, "asyncSum");
     cachefyObject(sampleObject, "asyncSum");

@@ -44,7 +44,7 @@ export const runParallelTestsSuite = (
     await expect(func(rn1, rn2)).rejects.toThrow("expected error");
   });
 
-  test("[AI] Without params' functions use the same context by default", async () => {
+  test("Without params' functions use the same context by default", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncUniqueNumber);
     const func = parallelify(wrappedFunction);
@@ -52,7 +52,7 @@ export const runParallelTestsSuite = (
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
-  test("[AI] Original function is being called one by one (concurrency 1, same context)", async () => {
+  test("Original function is being called one by one (concurrency 1, same context)", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const func = parallelify(wrappedFunction, { contextKey: () => "test" });
@@ -60,7 +60,7 @@ export const runParallelTestsSuite = (
     expect(parallelCounter.getParallelCount()).toBe(1);
   });
 
-  test("[AI] Original function is being called two by two (concurrency 2, same context)", async () => {
+  test("Original function is being called two by two (concurrency 2, same context)", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const func = parallelify(wrappedFunction, {
@@ -74,7 +74,7 @@ export const runParallelTestsSuite = (
     ]);
   });
 
-  test("[AI] Original function is being called one by one for each context (concurrency 1, 2 contexts)", async () => {
+  test("Original function is being called one by one for each context (concurrency 1, 2 contexts)", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const func = parallelify(wrappedFunction, {
@@ -93,7 +93,7 @@ export const runParallelTestsSuite = (
     ]);
   });
 
-  test("[AI] All the functions work in parallel in the same context if concurrency >= the number of functions", async () => {
+  test("All the functions work in parallel in the same context if concurrency >= the number of functions", async () => {
     const parallelCounter = new ParallelCounter();
     const wrappedFunction = parallelCounter.wrapFunction(asyncSum);
     const func = parallelify(wrappedFunction, {
@@ -105,7 +105,7 @@ export const runParallelTestsSuite = (
     expect(parallelCounter.getParallelFlow()).toStrictEqual([1, 2, 3, 2, 1, 0]);
   });
 
-  test("[AI] Storage remove all it's taskRunners when the queue has been finalished", async () => {
+  test("Storage remove all it's taskRunners when the queue has been finalished", async () => {
     const parallelStorage = storageFactory();
     const spyedFunc = jest.spyOn(parallelStorage, "delete");
     const func = parallelify(asyncSum, {
@@ -126,7 +126,7 @@ export const runParallelTestsSuite = (
     expect(spyedFunc).toHaveBeenCalledTimes(3);
   });
 
-  test("[AI] Proxy object with parallelify works -> Original function is being called one by one (concurrency 1, same context)", async () => {
+  test("Proxy object with parallelify works -> Original function is being called one by one (concurrency 1, same context)", async () => {
     const parallelCounter = new ParallelCounter();
     const sampleObject = new SampleObject();
     parallelCounter.wrapObject(sampleObject, "asyncSum");
